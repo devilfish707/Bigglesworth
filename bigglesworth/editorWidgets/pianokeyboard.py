@@ -184,10 +184,10 @@ class MetaKey(QtWidgets.QGraphicsItem):
 
 class WhiteKey(MetaKey):
     pressedShadow = QtGui.QPolygon([
-        QtCore.QPoint(.5, 2), 
-        QtCore.QPoint(.5, 98), 
+        QtCore.QPoint(int(.5), 2), 
+        QtCore.QPoint(int(.5), 98), 
         QtCore.QPoint(5, 98), 
-        QtCore.QPoint(1.5, 2), 
+        QtCore.QPoint(int(1.5), 2), 
         ])
     pressedShadowGradient = QtGui.QLinearGradient(0, 0, 1, 0)
     pressedShadowGradient.setCoordinateMode(pressedShadowGradient.ObjectBoundingMode)
@@ -314,19 +314,19 @@ class BlackKey(MetaKey):
     keyBodyPressed.setColorAt(1, QtGui.QColor(48, 48, 48))
 
     leftBorder = QtGui.QPolygon([
-        QtCore.QPoint(.5, .5), 
-        QtCore.QPoint(.5, height), 
+        QtCore.QPoint(int(.5), int(.5)), 
+        QtCore.QPoint(int(.5), height), 
         QtCore.QPoint(1, height), 
-        QtCore.QPoint(1, .5), 
+        QtCore.QPoint(1, int(.5)), 
         ])
 
     rightBorderLeft = width - 1
     rightBorderRight = width - .5
     rightBorder = QtGui.QPolygon([
-        QtCore.QPoint(rightBorderLeft, .5), 
+        QtCore.QPoint(rightBorderLeft, int(.5)), 
         QtCore.QPoint(rightBorderLeft, height), 
-        QtCore.QPoint(rightBorderRight, height), 
-        QtCore.QPoint(rightBorderRight, .5), 
+        QtCore.QPoint(int(rightBorderRight), height), 
+        QtCore.QPoint(int(rightBorderRight), int(.5)), 
         ])
 
     shadowPen = QtGui.QColor(200, 200, 200, 160)

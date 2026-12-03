@@ -1286,8 +1286,8 @@ class VelocityScene(QtWidgets.QGraphicsScene):
             minTop = 127 - start
             maxTop = 127 - end
             poly = QtGui.QPolygonF([
-                QtCore.QPoint(start, 127), 
-                QtCore.QPoint(start, minTop), 
+                QtCore.QPoint(int(start), 127), 
+                QtCore.QPoint(int(start), int(minTop)), 
                 QtCore.QPoint(end + 1, maxTop), 
                 QtCore.QPoint(end + 1, 127)
                 ])

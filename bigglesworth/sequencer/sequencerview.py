@@ -518,7 +518,7 @@ class TimelineWidget(QtWidgets.QWidget):
                 qp.restore()
 
             if not (bar - 1) % barTextDivisor:
-                barData.append((QtCore.QRect(x + 1, barY - 2, qp.fontMetrics().width(str(bar)) + 1, rulerHeight), QtCore.QRect(textX, barY, 50, rulerHeight), str(bar)))
+                barData.append((QtCore.QRect(int(x + 1), barY - 2, qp.fontMetrics().width(str(bar)) + 1, rulerHeight), QtCore.QRect(int(textX), barY, 50, rulerHeight), str(bar)))
 
             beats += currentMeter.beats
             bar += 1
@@ -1246,7 +1246,7 @@ class SequencerView(QtWidgets.QGraphicsView):
         rect = viewport.rect()
         if x is None:
             x = viewport.mapFromGlobal(QtGui.QCursor.pos()).x()
-        mapped = self.mapToScene(QtCore.QPoint(x, 0)).x()
+        mapped = self.mapToScene(QtCore.QPoint(int(x), 0)).x()
         if mapped > self.sceneRect().right():
             rect = self.sceneRect()
             rect.setRight(mapped)

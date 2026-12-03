@@ -32,7 +32,7 @@ class IconEngine(QtGui.QIconEngineV2):
         try:
             return self.pixmapDict[(size, mode, state)]
         except:
-            pixmap = QtGui.QPixmap(size)
+            pixmap = QtGui.QPixmap(int(size))
             pixmap.fill(QtCore.Qt.transparent)
             self.pixmapDict[(size, mode, state)] = pixmap
             qp = QtGui.QPainter(pixmap)
@@ -565,7 +565,7 @@ class IconWidget(QtWidgets.QWidget):
 
     def resizeEvent(self, event):
         size = self.size().width() - 2
-        self.iconSize = QtCore.QSize(size, size)
+        self.iconSize = QtCore.QSize(int(size), int(size))
 
 
 class ZoomIconWidget(IconWidget):

@@ -55,12 +55,12 @@ class SelectorWidget(QtWidgets.QFrame):
             self.itemFont.setPointSizeF(itemHeight)
             itemMetrics = QtGui.QFontMetricsF(self.itemFont)
         self.left = left = self.hRatio * 3 + 1
-        self.allRect = QtCore.QRect(0, 0, left, height)
+        self.allRect = QtCore.QRect(0, 0, int(left), height)
         topRects = []
         bottomRects = []
         for p in range(self.half):
-            topRects.append(QtCore.QRect(left + 1, 0, self.hRatio, self.halfHeight).adjusted(1, 2, -1, -1))
-            bottomRects.append(QtCore.QRect(left + 1, self.halfHeight, self.hRatio, self.halfHeight).adjusted(1, 2, -1, -1))
+            topRects.append(QtCore.QRect(int(left + 1), 0, int(self.hRatio), int(self.halfHeight)).adjusted(1, 2, -1, -1))
+            bottomRects.append(QtCore.QRect(int(left + 1), int(self.halfHeight), int(self.hRatio), int(self.halfHeight)).adjusted(1, 2, -1, -1))
             left += self.hRatio
         self.itemRects = topRects + bottomRects
 

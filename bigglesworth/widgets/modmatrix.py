@@ -613,7 +613,7 @@ class MenuIcon(QtWidgets.QLabel):
 
     def repaint(self):
         height = self.height()
-        pm = QtGui.QPixmap(height, height)
+        pm = QtGui.QPixmap(int(height), int(height))
         pm.fill(QtCore.Qt.transparent)
         qp = QtGui.QPainter(pm)
         rectHeight = height / 7.
