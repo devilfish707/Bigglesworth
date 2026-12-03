@@ -1496,6 +1496,8 @@ class DumpReceiveDialog(DumpDialog):
         self.count = 0
         self.soundData = {}
         self.soundList = []
+        print('[dump] receive requested: banks {}, full {}, fast {}'.format(
+            sorted(self.banksWidget.items), self.banksWidget.isFull(), self.fastChk.isChecked()))
         if self.banksWidget.isFull() and self.fastChk.isChecked():
             event = SysExEvent(1, [INIT, IDW, IDE, self.main.blofeldId, SNDR, 0x40, 00, CHK, END])
         else:
@@ -1512,15 +1514,18 @@ class DumpReceiveDialog(DumpDialog):
                 if self.tableModel.item(row, 0).data(QtCore.Qt.CheckStateRole):
                     self.soundList.append(row)
             if not self.soundList:
+                print('[dump] no sounds selected, nothing requested')
                 self.dumpBtn.setEnabled(False)
                 return
             first = self.soundList[0]
             event = SysExEvent(1, [INIT, IDW, IDE, self.main.blofeldId, SNDR, first >> 7, first & 127, CHK, END])
+        print('[dump] {} sounds selected, device id {}'.format(len(self.soundList), self.main.blofeldId))
         self.dumper.start(len(self.soundList))
         self.dumper.rejected.connect(lambda: setattr(self, 'receiving', False))
         self.dumper.accepted.connect(lambda: setattr(self, 'receiving', False))
         self.receiving = True
-        QtCore.QTimer.singleShot(250, lambda: self.midiEvent.emit(event))
+        print('[dump] sending request in 250ms')
+        QtCore.QTimer.singleShot(250, lambda: [print('[dump] sending request'), self.midiEvent.emit(event)])
 
     def bankSelect(self, banks, save=True):
         if not all(self.main.connections):
