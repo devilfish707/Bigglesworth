@@ -253,6 +253,14 @@ def _floatTolerantClass(module, name):
     baseMeta = type(base)
 
     class Meta(baseMeta):
+        def __setattr__(cls, attr, value):
+            #monkey patching (e.g. QColor.adjusted) must apply to the original class, so that
+            #objects created by Qt get it too
+            if cls is patched:
+                setattr(base, attr, value)
+            else:
+                baseMeta.__setattr__(cls, attr, value)
+
         def __instancecheck__(cls, obj):
             if cls is patched:
                 return isinstance(obj, base)

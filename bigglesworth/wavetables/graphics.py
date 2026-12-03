@@ -2569,7 +2569,7 @@ class WaveScene(QtWidgets.QGraphicsScene):
             angle, count, direction = self.currentSlopeData
         else:
             self.currentSlopeData = angle, count, direction
-        if direction <= 0:
+        if direction is None or direction <= 0:
             return
         width = count * 16384
         height = int(old_div(pow21 * count * angle, 16))

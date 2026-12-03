@@ -1556,7 +1556,7 @@ class Structure(QtCore.QObject):
         return track
 
     def addTrack(self, track=None, channel=None, label=''):
-        if channel < 0:
+        if channel is None or channel < 0:
             channel = min(set(self.usedChannels()) ^ set(range(16)))
         if track is None:
             track = Track(self, channel=channel, label=label)
