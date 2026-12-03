@@ -195,7 +195,9 @@ class AutoconnectPage(QtWidgets.QWizardPage):
         dest = self.bloTesting if self.bloTesting else self.tested[-1]
         #the response could come from a device that was already connected while testing another
         #port: use the input port of the same device, if it exists
-        if dest.client.name != src.client.name:
+        #(on macOS input and output of the Blofeld are separate ports with the same name, and
+        #the output-to-Blofeld connection must be kept, which is the one to its input port)
+        if dest.client.name != src.client.name or not dest.is_input:
             for portDict in list(self.graph.port_id_dict.values()):
                 for port in list(portDict.values()):
                     if port.is_input and port.client.name == src.client.name:
