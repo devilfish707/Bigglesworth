@@ -246,6 +246,8 @@ def _makeFloatTolerantAll():
 #Constructors: the classes are replaced (in the Qt.py modules used by the program) by subclasses
 #that retry with truncated values; isinstance() and issubclass() still work with instances
 #created by Qt itself.
+_patchedClasses = {}
+
 def _floatTolerantClass(module, name):
     base = getattr(module, name)
     baseMeta = type(base)
@@ -273,6 +275,7 @@ def _floatTolerantClass(module, name):
     patched = Meta(name, (base, ), {'__init__': __init__, '__module__': base.__module__, 
         '__qualname__': name, '__doc__': base.__doc__})
     setattr(module, name, patched)
+    _patchedClasses[patched] = base
 
 for _module, _names in ((QtCore, ('QPoint', 'QRect', 'QSize', 'QLine', 'QMargins')), 
     (QtGui, ('QColor', 'QPixmap', 'QImage', 'QFont', 'QRegion', 'QPolygon')), 
@@ -282,6 +285,36 @@ for _module, _names in ((QtCore, ('QPoint', 'QRect', 'QSize', 'QLine', 'QMargins
                 _floatTolerantClass(_module, _name)
             except Exception as _e:
                 print('Float tolerant {} not available: {}'.format(_name, _e))
+
+#Signals, slots and properties must be declared with the original Qt classes, otherwise PyQt
+#treats the replacement classes as generic Python objects (PyQt_PyObject).
+
+def _unpatchTypes(value):
+    if isinstance(value, type):
+        return _patchedClasses.get(value, value)
+    if isinstance(value, list):
+        return [_unpatchTypes(v) for v in value]
+    if isinstance(value, tuple):
+        return tuple(_unpatchTypes(v) for v in value)
+    return value
+
+def _typeMapping(original):
+    def wrapper(*args, **kwargs):
+        return original(*_unpatchTypes(args), **{k:_unpatchTypes(v) for k, v in kwargs.items()})
+    wrapper.__name__ = getattr(original, '__name__', 'wrapper')
+    wrapper.__doc__ = getattr(original, '__doc__', None)
+    return wrapper
+
+if _patchedClasses:
+    from PyQt5.QtCore import pyqtSignal as _pyqtSignal, pyqtSlot as _pyqtSlot, pyqtProperty as _pyqtProperty
+    QtCore.pyqtSignal = QtCore.Signal = _typeMapping(_pyqtSignal)
+    QtCore.pyqtSlot = QtCore.Slot = _typeMapping(_pyqtSlot)
+    QtCore.pyqtProperty = QtCore.Property = _typeMapping(_pyqtProperty)
+
+#Qt4 QApplication.keyboardInputLocale() is QGuiApplication.inputMethod().locale() in Qt5
+if not hasattr(QtWidgets.QApplication, 'keyboardInputLocale'):
+    QtWidgets.QApplication.keyboardInputLocale = staticmethod(
+        lambda: QtWidgets.QApplication.inputMethod().locale())
 
 try:
     _floatTolerantCount = _makeFloatTolerantAll()
