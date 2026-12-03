@@ -355,6 +355,18 @@ class QDataStream(_QDataStream):
 
 QtCore.QDataStream = QDataStream
 
+#Qt5 QProgressDialog shows itself automatically "minimumDuration" ms after its creation, even if
+#nothing has been started yet (Qt4 waited for the first setValue()): dialogs created in advance
+#(e.g. the Multi dumper) would appear by themselves at startup. reset() stops that timer.
+_QProgressDialog = QtWidgets.QProgressDialog
+
+class QProgressDialog(_QProgressDialog):
+    def __init__(self, *args, **kwargs):
+        _QProgressDialog.__init__(self, *args, **kwargs)
+        self.reset()
+
+QtWidgets.QProgressDialog = QProgressDialog
+
 #Data saved by the Python 2 version (wavetable presets, .bwt files, old libraries) contains
 #Python 2 pickles (stored by PyQt as PyQt_PyObject); numpy scalars and byte strings in them
 #can only be read with the 'latin1' encoding. PyQt5 uses pickle.loads for that.
