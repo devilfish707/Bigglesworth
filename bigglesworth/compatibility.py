@@ -86,6 +86,7 @@ for _name, _location in _storageLocations.items():
 def _storageLocation(location):
     return QStandardPaths.writableLocation(location)
 QtGui.QDesktopServices.storageLocation = staticmethod(_storageLocation)
+QtGui.QDesktopServices.displayName = staticmethod(lambda location: QStandardPaths.displayName(location))
 
 #PyQt5 file dialogs return a (path(s), selectedFilter) tuple, PyQt4 (API v2) only returned the path(s)
 def _wrapFileDialog(name):

@@ -260,7 +260,8 @@ class BlofeldDB(QtCore.QObject):
         tables = set(self.sql.tables())
         defaultSet = set(('sounds', 'reference', 'ascii', 'tags', 'fake_reference', 'templates', 'wavetables', 'dumpedwt', 'multi'))
         if tables and (tables | defaultSet) ^ defaultSet:
-            self.logger.append(LogCritical, 'Database table mismatch', 'Missing tables or unknown tables found')
+            self.logger.append(LogCritical, 'Database table mismatch', 'Unknown tables found: {}'.format(', '.join(sorted(tables - defaultSet))))
+            print('Unknown database tables: {}'.format(', '.join(sorted(tables - defaultSet))))
             self.lastError = self.DatabaseFormatError
             if not deepCheck:
                 return False
