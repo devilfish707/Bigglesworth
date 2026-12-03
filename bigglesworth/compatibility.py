@@ -559,7 +559,11 @@ else:
             self.setText = self.label.setText
 
         def setVisible(self, visible):
-            self.label.setVisible(visible)
+            #in native (macOS) menu bars the label is not embedded in any menu, and showing it
+            #would open it as a separate window while the menu is open, crashing Cocoa
+            #(NSGenericException in -[NSCarbonMenuImpl _destroyMenuRefIfNotCheckedOut])
+            if not self.label.isWindow() or not visible:
+                self.label.setVisible(visible)
             QtWidgets.QWidgetAction.setVisible(self, visible)
 
         def setMenuFont(self):
@@ -687,14 +691,18 @@ else:
                 self.setText = self.label.setText
 
             def setVisible(self, visible):
-                self.label.setVisible(visible)
-                self.label.parent().setVisible(visible)
+                #Qt5 embeds the label in a native container (QMacNativeWidget) only when the menu
+                #is shown: showing that container (or the label) explicitly, usually from an
+                #aboutToShow slot, makes it a separate key window while the native menu is open,
+                #which crashes Cocoa. Hiding the action is enough to hide the native item.
                 QtWidgets.QWidgetAction.setVisible(self, visible)
                 maxHeight = 1 if not visible else 16777215
                 self.label.setMinimumHeight(0)
                 self.label.setMaximumHeight(maxHeight)
-                self.label.parent().setMinimumHeight(0)
-                self.label.parent().setMaximumHeight(maxHeight)
+                parent = self.label.parent()
+                if parent is not None:
+                    parent.setMinimumHeight(0)
+                    parent.setMaximumHeight(maxHeight)
 
         #QWidgetAction in a QMenuBar don't draw the backgrounds, this hack
         #ensures that the QMacNativeWidget (which is created as a parent of the 
