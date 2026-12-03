@@ -27,8 +27,12 @@ QtWidgets.QStyleOptionViewItemV4 = QStyleOptionViewItem
 #Qt4 API that was renamed or removed in Qt5 (the code base was written for PyQt4)
 
 def _alias(cls, oldName, newName):
+    #a plain function is required: sip methods assigned to another name are not bound to the instance
     if not hasattr(cls, oldName) and hasattr(cls, newName):
-        setattr(cls, oldName, getattr(cls, newName))
+        def method(self, *args, **kwargs):
+            return getattr(self, newName)(*args, **kwargs)
+        method.__name__ = oldName
+        setattr(cls, oldName, method)
 
 _alias(QtWidgets.QHeaderView, 'setResizeMode', 'setSectionResizeMode')
 _alias(QtWidgets.QHeaderView, 'resizeMode', 'sectionResizeMode')
