@@ -379,6 +379,31 @@ _setHash(QtCore.QRectF, lambda self: hash(('QRectF', self.x(), self.y(), self.wi
 _setHash(QtCore.QLineF, lambda self: hash(('QLineF', self.x1(), self.y1(), self.x2(), self.y2())))
 _setHash(QtGui.QColor, lambda self: hash(('QColor', self.rgba())))
 
+#Any other unhashable Qt class (e.g. QStandardItem, QTreeWidgetItem) is hashed by identity,
+#as PyQt4 did on Python 2: the code uses them as dictionary keys and set members.
+def _identityHashAll():
+    from PyQt5 import QtCore as _c, QtGui as _g, QtWidgets as _w
+    modules = [_c, _g, _w]
+    for extra in ('QtPrintSupport', 'QtSql', 'QtMultimedia', 'QtHelp'):
+        try:
+            modules.append(__import__('PyQt5.' + extra, fromlist=[extra]))
+        except Exception:
+            pass
+    for module in modules:
+        for name in dir(module):
+            cls = getattr(module, name, None)
+            if not isinstance(cls, type) or not name.startswith('Q'):
+                continue
+            try:
+                if cls.__hash__ is None:
+                    cls.__hash__ = object.__hash__
+            except Exception:
+                pass
+try:
+    _identityHashAll()
+except Exception as _e:
+    print('Identity hash setup failed: {}'.format(_e))
+
 class CustomStyle(QtWidgets.QCommonStyle):
     iconSizeSmall = (
         QtWidgets.QStyle.PM_ToolBarIconSize, 
