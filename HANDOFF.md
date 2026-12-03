@@ -72,6 +72,9 @@ samplerate, PyAudio). README.rst has a macOS section.
    menu ("Send opened sounds to the Sound Edit Buffer"), stored as `MIDI/soundSend`.
 9. **macOS menus**: section labels in native menu bar menus are never shown as widgets
    (that opened them as windows during menu tracking and crashed Cocoa).
+10. **Mod matrix**: the amount dials are center-zero (colored arc from the top: blue for negative,
+    orange for positive amounts) and the amount is always printed under each dial
+    (`ModMixer` in `bigglesworth/widgets/modmatrix.py`).
 
 `git log dev..macos-python3` lists every change with a descriptive message.
 

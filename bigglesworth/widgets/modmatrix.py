@@ -767,17 +767,25 @@ class ModMixer(QtWidgets.QGraphicsWidget):
         layout = QtWidgets.QGraphicsLinearLayout(QtCore.Qt.Vertical)
         self.setLayout(layout)
         self.dialProxy = DialProxy()
-        self.dial = _Dial(valueList=fullRangeCenterZero)
+        #center-zero dial, like the bipolar dials of the editor: the colored arc starts at the top
+        #(amount 0) and grows clockwise for positive amounts, counterclockwise for negative ones
+        self.dial = _Dial(valueList=fullRangeCenterZero, rangeZeroAngle=150)
         self.dial.setContextMenuPolicy(QtCore.Qt.NoContextMenu)
+        self.dial.setRangeColorStart(QtGui.QColor(40, 120, 255))
+        self.dial.setRangeColorZero(QtGui.QColor(160, 160, 160))
+        self.dial.setRangeColorEnd(QtGui.QColor(255, 110, 0))
+        self.dial.rangePen.setColor(QtGui.QColor(110, 110, 110))
+        self.dial.scalePen.setColor(QtGui.QColor(170, 170, 170))
         self.dial.setValue(amount)
         self.dial.defaultValue = 64
+        self.dial.valueChanged.connect(lambda *args: self.update())
 #        self.dial.setKeepValueVisible(True)
         self.dial.setStyleSheet('background: transparent;')
         self.dial.setMinimumSize(40, 40)
         self.dial.setAutoFillBackground(True)
         palette = self.dial.palette()
         palette.setColor(palette.Window, QtCore.Qt.transparent)
-        layout.setContentsMargins(2, 20, 2, 2)
+        layout.setContentsMargins(2, 20, 2, 16)
         self.dialProxy.setWidget(self.dial)
         self.dial.setPalette(palette)
         self.dialProxy.setPalette(palette)
@@ -811,6 +819,12 @@ class ModMixer(QtWidgets.QGraphicsWidget):
         qp.setBrush(self.backgroundBrush)
         qp.drawRoundedRect(self.boundingRect(), 2, 2)
         qp.drawText(self.boundingRect(), QtCore.Qt.AlignHCenter|QtCore.Qt.AlignTop, 'Mod {}'.format(self.id + 1))
+        #always show the amount below the dial
+        try:
+            amount = fullRangeCenterZero[self.dial.value]
+        except Exception:
+            amount = str(self.dial.value)
+        qp.drawText(self.boundingRect().adjusted(0, 0, 0, -1), QtCore.Qt.AlignHCenter|QtCore.Qt.AlignBottom, amount)
 
     def wheelEvent(self, event):
         self.dialProxy.wheelEvent(event)
