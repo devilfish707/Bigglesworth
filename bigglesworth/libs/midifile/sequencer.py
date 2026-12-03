@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 class TempoMap(list):
     def __init__(self, stream):
         self.stream = stream
@@ -12,7 +13,7 @@ class TempoMap(list):
         # convert into milliseconds per beat
         tempo = tempo / 1000.0
         # generate ms per tick
-        event.mpt = tempo / self.stream.resolution
+        event.mpt = old_div(tempo, self.stream.resolution)
         self.append(event)
 
     def update(self):
@@ -50,9 +51,9 @@ class EventStreamIterator(object):
         self.ttpts.append(stream.endoftrack.tick)
         self.ttpts = iter(self.ttpts)
         # Setup next tempo timepoint
-        self.ttp = self.ttpts.next()
+        self.ttp = next(self.ttpts)
         self.tempomap = iter(self.stream.tempomap)
-        self.tempo = self.tempomap.next()
+        self.tempo = next(self.tempomap)
         self.endoftrack = False
 
     def __iter__(self):
@@ -62,12 +63,12 @@ class EventStreamIterator(object):
         if self.endoftrack:
             raise StopIteration
         lastedge = self.window_edge
-        self.window_edge += int(self.window_length / self.tempo.mpt)
+        self.window_edge += int(old_div(self.window_length, self.tempo.mpt))
         if self.window_edge > self.ttp:
             # We're past the tempo-marker.
             oldttp = self.ttp
             try:
-                self.ttp = self.ttpts.next()
+                self.ttp = next(self.ttpts)
             except StopIteration:
                 # End of Track!
                 self.window_edge = self.ttp
@@ -77,11 +78,11 @@ class EventStreamIterator(object):
             # account the tempo change.
             msused = (oldttp - lastedge) * self.tempo.mpt
             msleft = self.window_length - msused
-            self.tempo = self.tempomap.next()
-            ticksleft = msleft / self.tempo.mpt
+            self.tempo = next(self.tempomap)
+            ticksleft = old_div(msleft, self.tempo.mpt)
             self.window_edge = ticksleft + self.tempo.tick
 
-    def next(self):
+    def __next__(self):
         ret = []
         self.__next_edge()
         if self.leftover:

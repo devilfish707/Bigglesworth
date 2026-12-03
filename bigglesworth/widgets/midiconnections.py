@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 from Qt import QtCore, QtGui, QtWidgets
 
 from bigglesworth.utils import loadUi, localPath, setBold
@@ -64,7 +65,7 @@ class CheckableDelegate(CheckBoxDelegate):
         self.initStyleOption(option, index)
         painter.setRenderHints(QtGui.QPainter.Antialiasing)
         painter.save()
-        painter.translate(option.rect.left() + 4, option.rect.y() + option.rect.height() / 2 - 5)
+        painter.translate(option.rect.left() + 4, option.rect.y() + old_div(option.rect.height(), 2) - 5)
         painter.setPen(self.square_pen)
         painter.drawRect(0, 0, 10, 10)
         if index.data(QtCore.Qt.CheckStateRole):
@@ -309,7 +310,7 @@ class MidiConnectionsWidget(QtWidgets.QWidget):
             if in_ports:
                 if not self.rtmidi:
                     clientItem = QtGui.QStandardItem(client.name)
-                    clientItem.setData(u'<b>Client:</b> {c}<br/><b>Address:</b> {cid}'.format(c=client.name, cid=client.id), QtCore.Qt.ToolTipRole)
+                    clientItem.setData('<b>Client:</b> {c}<br/><b>Address:</b> {cid}'.format(c=client.name, cid=client.id), QtCore.Qt.ToolTipRole)
                     clientItem.setEnabled(False)
                 for port in in_ports:
                     portItem = QtGui.QStandardItem(port.name)
@@ -319,7 +320,7 @@ class MidiConnectionsWidget(QtWidgets.QWidget):
                     if connected:
                         outConn += 1
                         portItem.setData(QtCore.Qt.Checked, QtCore.Qt.CheckStateRole)
-                    portItem.setToolTip(u'<b>Client:</b> {c}<br/><b>Port:</b> {p}<br/><b>Address:</b> {cid}:{pid}'.format(
+                    portItem.setToolTip('<b>Client:</b> {c}<br/><b>Port:</b> {p}<br/><b>Address:</b> {cid}:{pid}'.format(
                         c=client.name, p=port.name, cid=client.id, pid=port.id))
                     portItem.setData(port, PortRole)
                     if self.rtmidi:
@@ -331,7 +332,7 @@ class MidiConnectionsWidget(QtWidgets.QWidget):
             if out_ports:
                 if not self.rtmidi:
                     clientItem = QtGui.QStandardItem(client.name)
-                    clientItem.setData(u'<b>Client:</b> {name}<br/><b>Address:</b> {id}'.format(name=client.name, id=client.id), QtCore.Qt.ToolTipRole)
+                    clientItem.setData('<b>Client:</b> {name}<br/><b>Address:</b> {id}'.format(name=client.name, id=client.id), QtCore.Qt.ToolTipRole)
                     clientItem.setEnabled(False)
                 for port in out_ports:
                     portItem = QtGui.QStandardItem(port.name)
@@ -341,7 +342,7 @@ class MidiConnectionsWidget(QtWidgets.QWidget):
                     if connected:
                         inConn += 1
                         portItem.setData(QtCore.Qt.Checked, QtCore.Qt.CheckStateRole)
-                    toolTip = u'<b>Client:</b> {c}<br/><b>Port:</b> {p}<br/><b>Address:</b> {cid}:{pid}'.format(
+                    toolTip = '<b>Client:</b> {c}<br/><b>Port:</b> {p}<br/><b>Address:</b> {cid}:{pid}'.format(
                         c=client.name, p=port.name, cid=client.id, pid=port.id)
 #                    portItem.setToolTip(u'<b>Client:</b> {c}<br/><b>Port:</b> {p}<br/><b>Address:</b> {cid}:{pid}'.format(
 #                        c=client.name, p=port.name, cid=client.id, pid=port.id))
@@ -350,13 +351,13 @@ class MidiConnectionsWidget(QtWidgets.QWidget):
                     blofeldItem.setFlags(portFlags)
                     if port.addr in allowForwardPorts:
                         blofeldItem.setData(-1, BlofeldRole)
-                        toolTip += u'<br/><br/>This port is not to be considered as a possible Blofeld Synthesizer'
+                        toolTip += '<br/><br/>This port is not to be considered as a possible Blofeld Synthesizer'
                     elif port.addr in blockForwardPorts:
                         blofeldItem.setData(2, BlofeldRole)
-                        toolTip += u'<br/><br/>This port has been marked as a Blofeld Synthesizer'
+                        toolTip += '<br/><br/>This port has been marked as a Blofeld Synthesizer'
                     elif 'blofeld' in port.toString().lower():
                         blofeldItem.setData(1, BlofeldRole)
-                        toolTip += u'<br/><br/>This port is considered a possible Blofeld Synthesizer'
+                        toolTip += '<br/><br/>This port is considered a possible Blofeld Synthesizer'
 #                        blofeldItem.setToolTip('This port is considered a possible Blofeld Synthesizer')
 #                    if port.addr in blockForwardPorts:
 #                        blofeldItem.setData(2, BlofeldRole)

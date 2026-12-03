@@ -26,7 +26,7 @@ class NewCollectionDialog(QtWidgets.QDialog):
         for row in range(2):
             items = []
             for column in range(4):
-                item = QtGui.QStandardItem('Bank ' + banks.next())
+                item = QtGui.QStandardItem('Bank ' + next(banks))
                 item.setCheckable(True)
                 items.append(item)
                 self.bankItems.append(item)
@@ -85,7 +85,7 @@ class NewCollectionDialog(QtWidgets.QDialog):
         if not name:
             self.buttonBox.button(self.buttonBox.Ok).setEnabled(False)
         else:
-            current = [c.lower() for c in self.current.keys() + self.current.values() + factoryPresets] + \
+            current = [c.lower() for c in list(self.current.keys()) + list(self.current.values()) + factoryPresets] + \
                 ['main library', 'uid', 'tags']
             if name.lower() in current:
                 self.okBtn.setEnabled(False)

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 
-from __future__ import division
+
+from bigglesworth.py3compat import old_div
 import os
 import json
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 from Qt import QtCore, QtGui, QtWidgets
 import metawidget
 
@@ -26,8 +27,8 @@ _layoutCountries = {}
 
 emptyKeys = {0: {}, 1: {}, 2: {}, 3: {}}
 
-for _country, _mappings in _localeData.items():
-    for _symbolName, _layout in _mappings.items():
+for _country, _mappings in list(_localeData.items()):
+    for _symbolName, _layout in list(_mappings.items()):
         mapping = {'include': _layout.get('include', []), 'keys': _layout.get('keys', emptyKeys.copy()), 'symbolName': _layout.get('symbolName', _symbolName)}
         name = _layout.get('name', _symbolName)
         mapping['name'] = name
@@ -46,9 +47,9 @@ for _country, _mappings in _localeData.items():
 
 _layouts = {
     'it': (
-        u'z', u's', u'x', u'd', u'c', u'v', u'g', u'b', u'h', u'n', u'j', u'm', 
-        u',', u'l', u'.', u'\xf2', u'-', u'q', u'2', u'w', u'3', u'e', u'4', u'r', 
-        u't', u'6', u'y', u'7', u'u', u'i', u'9', u'o', u'0', u'p', u"'", u'\xe8', 
+        'z', 's', 'x', 'd', 'c', 'v', 'g', 'b', 'h', 'n', 'j', 'm', 
+        ',', 'l', '.', '\xf2', '-', 'q', '2', 'w', '3', 'e', '4', 'r', 
+        't', '6', 'y', '7', 'u', 'i', '9', 'o', '0', 'p', "'", '\xe8', 
         )
     }
 
@@ -149,12 +150,12 @@ class MetaKey(QtWidgets.QGraphicsItem):
         self.scene().noteEvent.emit(state, self.note, sanitize(0, velocity, 127))
 
     def mousePressEvent(self, event):
-        self.emitNoteEvent(int(round(event.pos().y() * 127 / self.height, 0)), True)
+        self.emitNoteEvent(int(round(old_div(event.pos().y() * 127, self.height), 0)), True)
         self.pressed = 1
         self.update()
 
     def mouseReleaseEvent(self, event):
-        self.emitNoteEvent(int(round(event.pos().y() * 127 / self.height, 0)), False)
+        self.emitNoteEvent(int(round(old_div(event.pos().y() * 127, self.height), 0)), False)
         self.pressed = 0
         try:
             self.ungrabMouse()
@@ -261,16 +262,16 @@ class WhiteKey(MetaKey):
 
     def shortcutPaint(self, qp):
         qp.setPen(QtCore.Qt.black)
-        xScale = 1 / qp.transform().m11()
-        yScale = 1 / qp.transform().m22()
+        xScale = old_div(1, qp.transform().m11())
+        yScale = old_div(1, qp.transform().m22())
         qp.save()
         font = qp.font()
-        pointSize = max(.1, (font.pointSizeF() / max(xScale, yScale)) - 1)
+        pointSize = max(.1, (old_div(font.pointSizeF(), max(xScale, yScale))) - 1)
         font.setPointSizeF(pointSize)
         font.setBold(True)
         qp.setFont(font)
         qp.scale(xScale, yScale)
-        qp.drawText(self.x, 0, self.width / xScale, (self.height - 1) / yScale - 20 / yScale, QtCore.Qt.AlignHCenter|QtCore.Qt.AlignBottom, self.shortcut)
+        qp.drawText(self.x, 0, old_div(self.width, xScale), old_div((self.height - 1), yScale) - old_div(20, yScale), QtCore.Qt.AlignHCenter|QtCore.Qt.AlignBottom, self.shortcut)
         qp.restore()
 
     def pressedPaint(self, qp):
@@ -282,15 +283,15 @@ class WhiteKey(MetaKey):
 
     def paintC(self, qp, label):
         qp.setPen(QtCore.Qt.darkGray)
-        xScale = 1 / qp.transform().m11()
-        yScale = 1 / qp.transform().m22()
+        xScale = old_div(1, qp.transform().m11())
+        yScale = old_div(1, qp.transform().m22())
         qp.save()
         font = qp.font()
-        pointSize = max(.1, (font.pointSizeF() / max(xScale, yScale)) - 1)
+        pointSize = max(.1, (old_div(font.pointSizeF(), max(xScale, yScale))) - 1)
         font.setPointSize(pointSize)
         qp.setFont(font)
         qp.scale(xScale, yScale)
-        qp.drawText(self.x, self.y(), self.width / xScale, (self.height - 1) / yScale - 1 / yScale, QtCore.Qt.AlignHCenter|QtCore.Qt.AlignBottom, label)
+        qp.drawText(self.x, self.y(), old_div(self.width, xScale), old_div((self.height - 1), yScale) - old_div(1, yScale), QtCore.Qt.AlignHCenter|QtCore.Qt.AlignBottom, label)
         qp.restore()
 
 
@@ -410,15 +411,15 @@ class BlackKey(MetaKey):
 
     def shortcutPaint(self, qp):
         qp.setPen(QtCore.Qt.white)
-        xScale = 1 / qp.transform().m11()
-        yScale = 1 / qp.transform().m22()
+        xScale = old_div(1, qp.transform().m11())
+        yScale = old_div(1, qp.transform().m22())
         qp.save()
         font = qp.font()
-        font.setPointSize(int(font.pointSize() / max(xScale, yScale)) - 1)
+        font.setPointSize(int(old_div(font.pointSize(), max(xScale, yScale))) - 1)
         font.setBold(True)
         qp.setFont(font)
         qp.scale(xScale, yScale)
-        qp.drawText(self.x, 0, self.width / xScale, (self.height - 1) / yScale - 20 / yScale, QtCore.Qt.AlignHCenter|QtCore.Qt.AlignBottom, self.shortcut)
+        qp.drawText(self.x, 0, old_div(self.width, xScale), old_div((self.height - 1), yScale) - old_div(20, yScale), QtCore.Qt.AlignHCenter|QtCore.Qt.AlignBottom, self.shortcut)
         qp.restore()
 
     def normalWhiteNormalShadowPaint(self, qp):
@@ -485,7 +486,7 @@ class PianoKeyboard(QtWidgets.QGraphicsView):
         self.setScene(self.pianoScene)
         self.setFrameStyle(0)
         self._aspectRatio = QtCore.Qt.KeepAspectRatio
-        self._blackKeyRatio = int(BlackKey.height / WhiteKey.height * 100)
+        self._blackKeyRatio = int(old_div(BlackKey.height, WhiteKey.height) * 100)
         self._firstNote = 36
         self._lastNote = 96
         self._octaves = 5
@@ -502,7 +503,7 @@ class PianoKeyboard(QtWidgets.QGraphicsView):
 #        self.aspectRatio = QtCore.Qt.KeepAspectRatioByExpanding
 
     def heightForWidth(self, width):
-        keyWidth = width / self._whiteKeysWidth
+        keyWidth = old_div(width, self._whiteKeysWidth)
 #        print(width, self._whiteKeysWidth, keyWidth, keyWidth * 5.55555555)
         return int(keyWidth * 5.55555555)
 #        return QtWidgets.QGraphicsView.heightForWidth(self, width)
@@ -554,7 +555,7 @@ class PianoKeyboard(QtWidgets.QGraphicsView):
 #        elif ratio > 100:
 #            ratio = 100
         self._blackKeyRatio = sanitize(30, ratio, 100)
-        BlackKey.setRatio(self._blackKeyRatio / 100)
+        BlackKey.setRatio(old_div(self._blackKeyRatio, 100))
 #        BlackKey.height = WhiteKey.height * ratio
         self.updateScene(self.pianoScene.sceneRect())
 
@@ -669,7 +670,7 @@ class PianoKeyboard(QtWidgets.QGraphicsView):
     @showFrequency.setter
     def showFrequency(self, show):
         self._showFrequency = show
-        for key in self.keys.values():
+        for key in list(self.keys.values()):
             key.showFrequency(show, self._tuning)
 
     @QtCore.pyqtProperty(int)
@@ -679,7 +680,7 @@ class PianoKeyboard(QtWidgets.QGraphicsView):
     @tuning.setter
     def tuning(self, tuning):
         self._tuning = max(410, min(tuning, 460))
-        for key in self.keys.values():
+        for key in list(self.keys.values()):
             key.showFrequency(self._showFrequency, self._tuning)
 
 
@@ -702,7 +703,7 @@ class PianoKeyboard(QtWidgets.QGraphicsView):
         self.shortcuts = {}
         self.pianoScene.clear()
         whiteKeysWidth = 0
-        self._keyRange = range(self._firstNote, self._lastNote + 1)
+        self._keyRange = list(range(self._firstNote, self._lastNote + 1))
         for k in self._keyRange:
             if _isWhiteKey(k):
                 key = WhiteKey(k, self._showFrequency, self._tuning)
@@ -763,12 +764,12 @@ class PianoKeyboard(QtWidgets.QGraphicsView):
             try:
                 includeMap = self.getMapping(includeCountry, includeLayout)
                 for row in range(4):
-                    base[row].update({int(k):v for k, v in includeMap[row].items()})
+                    base[row].update({int(k):v for k, v in list(includeMap[row].items())})
             except:
                 continue
         for row in range(4):
             try:
-                base[row].update({int(k):v for k, v in layout['keys'][str(row)].items()})
+                base[row].update({int(k):v for k, v in list(layout['keys'][str(row)].items())})
             except:
                 pass
         return base
@@ -804,12 +805,12 @@ class PianoKeyboard(QtWidgets.QGraphicsView):
                 except:
                     break
         else:
-            for key in self.keys.values():
+            for key in list(self.keys.values()):
                 key.shortcut = ''
         self.pianoScene.update(self.pianoScene.sceneRect())
 
     def setAllKeysUp(self):
-        for key in self.keys.values():
+        for key in list(self.keys.values()):
             if key.pressed:
                 key.triggerNoteEvent(False, 127)
         self.pianoScene.update()

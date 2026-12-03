@@ -4,7 +4,7 @@ import os
 
 from unidecode import unidecode
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui
 from pianokeyboard import _noteNumberToName
@@ -29,7 +29,7 @@ EndMarkerPen.setCosmetic(True)
 #special event type, which equals to NONE in midiutils, but for this implementation is fine enough
 BLOFELD = 0
 
-UidColumn, DataColumn, TitleColumn, TracksColumn, EditedColumn, CreatedColumn = range(6)
+UidColumn, DataColumn, TitleColumn, TracksColumn, EditedColumn, CreatedColumn = list(range(6))
 
 #NoteNames = 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'
 OctaveOffset = 1
@@ -42,10 +42,10 @@ BeatHUnit = 16
 
 TimelineEventTypes = Bar, Marker, Tempo, Meter = 0, 1, 2, 4
 TimelineEventMask = Marker | Tempo | Meter
-MouseModes = Select, Draw, Erase = range(3)
+MouseModes = Select, Draw, Erase = list(range(3))
 
 Mappings = OrderedDict([
-    ('Blofeld',  {c:Parameters.parameterData[s].shortName for c, s in ctrl2sysex.items()}), 
+    ('Blofeld',  {c:Parameters.parameterData[s].shortName for c, s in list(ctrl2sysex.items())}), 
     ('Standard MIDI', NamedControllers), 
 ])
 
@@ -102,7 +102,7 @@ Cardinals = {
 IntervalNames = {}
 IntervalNamesShort = {}
 IntervalTypes = {}
-for diatonicInterval, intervals in Intervals.items():
+for diatonicInterval, intervals in list(Intervals.items()):
     intervalTypeLabels = IntervalTypes[diatonicInterval] = []
     for interval in intervals:
         if diatonicInterval in (4, 5, 8):

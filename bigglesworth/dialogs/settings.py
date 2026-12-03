@@ -295,7 +295,7 @@ class SettingsDialog(QtWidgets.QDialog):
         data = sysex[5:-2]
         channel, deviceId = data[36:38]
         if not channel:
-            channels = range(16)
+            channels = list(range(16))
         else:
             channels = [channel - 1]
         self.inputChannelWidget.setChannels(channels)

@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 import sys
 from Qt import QtCore, QtGui, QtWidgets, __binding__
 QtCore.pyqtSignal = QtCore.Signal
@@ -511,8 +512,8 @@ class BaseWidget(QtWidgets.QWidget):
         qp.drawRect(self.rect().adjusted(0, 0, -1, -1))
         qp.drawRect(self.widget.geometry().adjusted(-1, -1, 0, 0))
         qp.drawRect(self._labelWidget.geometry().adjusted(0, 0, -1, -1))
-        qp.drawLine(0, self.height() / 2, self.width(), self.height() / 2)
-        qp.drawLine(self.width() / 2, 0, self.width() / 2, self.height())
+        qp.drawLine(0, old_div(self.height(), 2), self.width(), old_div(self.height(), 2))
+        qp.drawLine(old_div(self.width(), 2), 0, old_div(self.width(), 2), self.height())
         qp.drawRect(self.widget.geometry())
 
     def paintEventFocus(self, event):

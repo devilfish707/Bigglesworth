@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 from Qt import QtCore, QtGui, QtWidgets
 
 from bigglesworth.utils import sanitize
@@ -360,7 +361,7 @@ class EnvelopeScene(QtWidgets.QGraphicsScene):
 
     def setPreviewMode(self, state):
         self.previewMode = state
-        for child in self.items():
+        for child in list(self.items()):
             if isinstance(child, (FocusPoint, LimitLine)):
                 child.setVisible(state)
         self.decay2LimitLine.setVisible(self.mode and self.previewMode)
@@ -419,7 +420,7 @@ class EnvelopeScene(QtWidgets.QGraphicsScene):
 
     def attackMoved(self):
         self.attackPoint.setX(sanitize(10, self.attackPoint.x(), 10 + self.attackLimit))
-        self.attack = int((self.attackPoint.x() - 10) * 127 / self.attackLimit)
+        self.attack = int(old_div((self.attackPoint.x() - 10) * 127, self.attackLimit))
         if self.mode:
             self.attackPoint.setY(sanitize(10, self.attackPoint.y(), 90))
             self.attackLevel = int((90 - self.attackPoint.y()) * 1.6)
@@ -444,7 +445,7 @@ class EnvelopeScene(QtWidgets.QGraphicsScene):
 
     def decayMoved(self):
         self.decayPoint.setX(sanitize(self.attackPoint.x(), self.decayPoint.x(), self.attackPoint.x() + self.decayLimit))
-        self.decay = int((self.decayPoint.x() - self.attackPoint.x()) * 127 / self.decayLimit)
+        self.decay = int(old_div((self.decayPoint.x() - self.attackPoint.x()) * 127, self.decayLimit))
         self.decayPoint.setY(sanitize(10, self.decayPoint.y(), 90))
         self.rebuildDecayPath()
         if self.mode:
@@ -464,7 +465,7 @@ class EnvelopeScene(QtWidgets.QGraphicsScene):
 
     def decay2Moved(self):
         self.decay2Point.setX(sanitize(self.decayPoint.x(), self.decay2Point.x(), self.decayPoint.x() + self.decay2Limit))
-        self.decay2 = int((self.decay2Point.x() - self.decayPoint.x()) * 127 / self.decay2Limit)
+        self.decay2 = int(old_div((self.decay2Point.x() - self.decayPoint.x()) * 127, self.decay2Limit))
         self.decay2Point.setY(sanitize(10, self.decay2Point.y(), 90))
         self.sustainPoint.blockSignals(True)
         self.sustainPoint.setY(self.decay2Point.y())
@@ -497,7 +498,7 @@ class EnvelopeScene(QtWidgets.QGraphicsScene):
     def releaseMoved(self):
         self.releasePoint.setX(sanitize(self.sustainLimit, self.releasePoint.x(), 90))
         self.releasePoint.setY(90)
-        self.release = int((self.releasePoint.x() - self.sustainLimit) / (90 - self.sustainLimit) * 127)
+        self.release = int(old_div((self.releasePoint.x() - self.sustainLimit), (90 - self.sustainLimit)) * 127)
         if self.mode == 4:
             self.loopEnd.setX(self.releasePoint.x())
             self.loopPath.setEnd(self.releasePoint.x())
@@ -597,7 +598,7 @@ class EnvelopeScene(QtWidgets.QGraphicsScene):
             return
         self._release = release
         self.releasePoint.blockSignals(True)
-        self.releasePoint.setX(self.sustainLimit + release * (90 - self.sustainLimit) / 127)
+        self.releasePoint.setX(self.sustainLimit + old_div(release * (90 - self.sustainLimit), 127))
         self.releasePoint.blockSignals(False)
         self.rebuildReleasePath()
         self.rebuildPath()

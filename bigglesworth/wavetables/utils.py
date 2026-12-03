@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 import sys
 from math import sqrt, sin, pi
 import re
@@ -16,7 +17,7 @@ defaultBufferSize = 1024 if not 'linux' in sys.platform else 8192
 #    2093.0, 2217.46, 2349.32, 2489.02, 2637.02, 2793.83, 2959.96, 3135.96, 3322.44, 3520.0, 3729.31, 3951.07, 
 #    4186.01, 4434.92, 4698.63, 4978.03, 5274.04, 5587.65, 5919.91, 6271.93, 6644.88, 7040.0, 7458.62, 7902.13)
 
-sqrt_center = 4*(sqrt(2)-1)/3
+sqrt_center = old_div(4*(sqrt(2)-1), 3)
 _x0 = _y3 = 0
 _y0 = _y1 = _x2 = _x3 = 1
 _x1 = _y2 = sqrt_center
@@ -69,7 +70,7 @@ def sineValues(fract, count=128):
     except:
 #        ratio = 0.0078125 * fract
         ratio = 1./count * fract
-        values = tuple(sin(2 * pi * r * ratio) for r in xrange(count))
+        values = tuple(sin(2 * pi * r * ratio) for r in range(count))
         sineData[(fract, count)] = values
         return values
 
@@ -180,17 +181,17 @@ curves = {
     QtCore.QEasingCurve.OutInBounce: 'Bounce decel/accel', 
 }
 
-halfSqrt = sqrt(2) / 2
+halfSqrt = old_div(sqrt(2), 2)
 restSqrt = 1 - halfSqrt
 cubicTranslation = {
-    QtCore.QEasingCurve.InQuad: lambda x1, y1, x2, y2: (x1 + (x2 - x1) / 3, y1, x1 + (x2 - x1) / 1.5, y1 + (y2 - y1) / 3, x2, y2), 
-    QtCore.QEasingCurve.OutQuad: lambda x1, y1, x2, y2: (x1 + (x2 - x1) / 3, y1 + (y2 - y1) / 1.5, x1 + (x2 - x1) / 1.5, y2, x2, y2), 
-    QtCore.QEasingCurve.InCubic: lambda x1, y1, x2, y2: (x1 + (x2 - x1) / 3, y1, x1 + (x2 - x1) / 1.5, y1, x2, y2), 
-    QtCore.QEasingCurve.OutCubic: lambda x1, y1, x2, y2: (x1 + (x2 - x1) / 3, y2, x1 + (x2 - x1) / 1.5, y2, x2, y2), 
+    QtCore.QEasingCurve.InQuad: lambda x1, y1, x2, y2: (x1 + old_div((x2 - x1), 3), y1, x1 + (x2 - x1) / 1.5, y1 + old_div((y2 - y1), 3), x2, y2), 
+    QtCore.QEasingCurve.OutQuad: lambda x1, y1, x2, y2: (x1 + old_div((x2 - x1), 3), y1 + (y2 - y1) / 1.5, x1 + (x2 - x1) / 1.5, y2, x2, y2), 
+    QtCore.QEasingCurve.InCubic: lambda x1, y1, x2, y2: (x1 + old_div((x2 - x1), 3), y1, x1 + (x2 - x1) / 1.5, y1, x2, y2), 
+    QtCore.QEasingCurve.OutCubic: lambda x1, y1, x2, y2: (x1 + old_div((x2 - x1), 3), y2, x1 + (x2 - x1) / 1.5, y2, x2, y2), 
     QtCore.QEasingCurve.InSine: lambda x1, y1, x2, y2: (x1 + (x2 - x1) * .25, y1, x1 + (x2 - x1) * .5, y1 + (y2 - y1) * .2, x2, y2), 
     QtCore.QEasingCurve.OutSine: lambda x1, y1, x2, y2: (x1 + (x2 - x1) * .5, y1 + (y2 - y1) * .8, x1 + (x2 - x1) * .75, y2, x2, y2), 
     QtCore.QEasingCurve.InExpo: lambda x1, y1, x2, y2: (x1 + (x2 - x1) * halfSqrt, y1, x1 + (x2 - x1) / 1.2, y1, x2, y2), 
-    QtCore.QEasingCurve.OutExpo: lambda x1, y1, x2, y2: (x1 + (x2 - x1) / 6, y2, x1 + (x2 - x1) * restSqrt, y2, x2, y2), 
+    QtCore.QEasingCurve.OutExpo: lambda x1, y1, x2, y2: (x1 + old_div((x2 - x1), 6), y2, x1 + (x2 - x1) * restSqrt, y2, x2, y2), 
     QtCore.QEasingCurve.InCirc: lambda x1, y1, x2, y2: (x1 + (x2 - x1) * .55, y1, x2, y1 + (y2 - y1) * .45, x2, y2), 
     QtCore.QEasingCurve.OutCirc: lambda x1, y1, x2, y2: (x1, y1 + (y2 - y1) * .55, x1 + (x2 - x1) * .45, y2, x2, y2), 
 }
@@ -215,7 +216,7 @@ def getCurvePath(curveType, size=50):
         path.moveTo(0, size)
         fSize = float(size)
         for x in range(1, size + 1):
-            y = size - curveFunc(x / fSize) * size
+            y = size - curveFunc(old_div(x, fSize)) * size
             path.lineTo(x, y)
         curvePaths[(curveType, size)] = path
         return path
@@ -241,7 +242,7 @@ def parseTime(seconds, verbose=False, approx=False, floatSeconds=True):
             if approx:
                 if seconds >= 3300:
                     return '1 hour'
-                minutes, seconds = map(int, divmod(seconds, 60))
+                minutes, seconds = list(map(int, divmod(seconds, 60)))
                 if seconds >= 55:
                     return '{} minutes'.format(minutes + 1)
                 elif seconds <= 5:
@@ -262,7 +263,7 @@ def parseTime(seconds, verbose=False, approx=False, floatSeconds=True):
                     return '{} hours'.format(hours + 1)
                 elif minutes <= 5:
                     return '{} hour{}'.format(hours, 's' if hours > 1 else '')
-                hours, minutes, seconds = map(int, (hours, minutes, seconds))
+                hours, minutes, seconds = list(map(int, (hours, minutes, seconds)))
                 if seconds >= 55:
                     return '{} hour{} and {} minutes'.format(hours, 's' if hours > 1 else '', minutes + 1)
                 elif seconds <= 5:
@@ -319,7 +320,7 @@ def getOscPaths():
         qp = QtGui.QPainter(pixmap)
         qp.setRenderHints(qp.Antialiasing)
         qp.setPen(wavePen)
-        qp.drawPath(paths.next())
+        qp.drawPath(next(paths))
 #            qp.drawLine(0, 0, 128, 72)
         qp.end()
         byteArray = QtCore.QByteArray()

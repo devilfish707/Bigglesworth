@@ -4,12 +4,12 @@ from Qt import QtCore, QtGui
 
 from dial import _Dial
 
-DARK, LIGHT = range(2)
+DARK, LIGHT = list(range(2))
 FONTDATA, DIALDATA, SLIDERDATA, COMBODATA = 32, 33, 34, 35
-DIALSTART, DIALZERO, DIALEND, DIALGRADIENT, DIALBGD, DIALSCALE, DIALNOTCHES, DIALINDICATOR = range(8)
+DIALSTART, DIALZERO, DIALEND, DIALGRADIENT, DIALBGD, DIALSCALE, DIALNOTCHES, DIALINDICATOR = list(range(8))
 DIALCOLORFULL, DIALCOLORGRADIENT = 0, 1
 TRANSPARENT, OPAQUE = 0, 1
-UNDOFONTFAMILY, UNDOFONTSIZE, UNDOFONTBOLD, UNDOFONTITALIC, UNDODIALGRADIENT, UNDOCOMBOSTYLE, UNDODIALSTART, UNDOLINKSLIDER = range(8)
+UNDOFONTFAMILY, UNDOFONTSIZE, UNDOFONTBOLD, UNDOFONTITALIC, UNDODIALGRADIENT, UNDOCOMBOSTYLE, UNDODIALSTART, UNDOLINKSLIDER = list(range(8))
 
 palette = QtGui.QPalette
 
@@ -151,11 +151,11 @@ class Theme(QtCore.QObject):
             data = iter(data)
             for field in ('dialStart', 'dialZero', 'dialEnd', 'dialGradient', 'dialBgd', 'dialScale', 'dialNotches', 'dialIndicator'):
                 try:
-                    setattr(self, field, data.next())
+                    setattr(self, field, next(data))
                 except:
                     break
         else:
-            for k, v in data.items():
+            for k, v in list(data.items()):
                 setattr(self, k, v)
         self.changed.emit(self)
 
@@ -164,11 +164,11 @@ class Theme(QtCore.QObject):
             data = iter(data)
             for field in ('sliderStart', 'sliderEnd', 'sliderBgd'):
                 try:
-                    setattr(self.field.data.next())
+                    setattr(next(self.field.data))
                 except:
                     break
         else:
-            for k, v in data.items():
+            for k, v in list(data.items()):
                 setattr(self, k, getColor(v))
         self.changed.emit(self)
 
@@ -209,7 +209,7 @@ class Theme(QtCore.QObject):
         self.changed.emit(self)
 
     def color(self, *args):
-        if len(args) == 1 and isinstance(args[0], (str, unicode)):
+        if len(args) == 1 and isinstance(args[0], str):
             return getattr(self, args[0])
         return self.palette.color(*args)
 
@@ -248,6 +248,9 @@ class Theme(QtCore.QObject):
         self.comboStyle = theme.comboStyle
         self._frameBorderColor = theme._frameBorderColor
         self._frameLabelColor = theme._frameLabelColor
+
+    #keep identity hashing (Python 3 removes __hash__ when __eq__ is defined)
+    __hash__ = object.__hash__
 
     def __eq__(self, other):
         if not isinstance(other, Theme):
@@ -354,10 +357,10 @@ class ThemeCollection(QtCore.QObject):
         else:
             themeData = None
         if themeData:
-            for k, v in themeData.items():
+            for k, v in list(themeData.items()):
                 if isinstance(k, QtGui.QPalette.ColorRole):
                     if isinstance(v, dict):
-                        for group, color in v.items():
+                        for group, color in list(v.items()):
                             try:
                                 palette.setColor(group, k, color)
                             except:

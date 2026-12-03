@@ -195,18 +195,18 @@ class LibraryModel(BaseLibraryModel):
             nameIndex = index.sibling(index.row(), NameColumn)
             name = nameIndex.data().strip()
             location = index.sibling(index.row(), LocationColumn).data()
-            toolTip = u'<b>{}</b>'.format(name)
+            toolTip = '<b>{}</b>'.format(name)
             collectionsText = ''
             for bit, collection in enumerate(self.database.referenceModel.allCollections):
                 if location & (1 << bit):
                     soundIndex = self.database.getIndexForUid(index.sibling(index.row(), UidColumn).data(), collection)
                     bank = soundIndex >> 7
                     prog = (soundIndex & 127) + 1
-                    collectionsText += u'<li>{}: <b>{}{:03}</b></li>'.format(
+                    collectionsText += '<li>{}: <b>{}{:03}</b></li>'.format(
                         factoryPresetsNamesDict.get(collection, collection), 
                         string.ascii_uppercase[bank], prog)
             if collectionsText:
-                toolTip += u'<br/><br/>Collections:<br/>' \
+                toolTip += '<br/><br/>Collections:<br/>' \
                     '<ul style="margin-top: 0px; margin-left: 0px; margin-right:10px; -qt-list-indent: 0;">' + \
                     collectionsText + '</ul>'
             return toolTip
@@ -215,18 +215,18 @@ class LibraryModel(BaseLibraryModel):
             name = nameIndex.data().strip()
             location = index.sibling(index.row(), LocationColumn).data()
             if not nameIndex.flags() & QtCore.Qt.ItemIsEditable:
-                return u'"{}" appears in the "{}" factory preset. Editing requires saving it as another sound slot.'.format(
+                return '"{}" appears in the "{}" factory preset. Editing requires saving it as another sound slot.'.format(
                     name, 
                     self.collections[location & 7], 
 #                    index.sibling(index.row(), UidColumn).data()
                     )
             collections = []
-            for k, v in self.collections.items():
+            for k, v in list(self.collections.items()):
                 if location & k:
-                    collections.append(u'"{}"'.format(v))
+                    collections.append('"{}"'.format(v))
             if not collections:
-                return u'"{}" is not used in any collection.'.format(name)
-            return u'"{}" appears in: {}'.format(name, ', '.join(collections))
+                return '"{}" is not used in any collection.'.format(name)
+            return '"{}" appears in: {}'.format(name, ', '.join(collections))
         if role == QtCore.Qt.FontRole and index.column() == NameColumn:
             nameIndex = index.sibling(index.row(), NameColumn)
             if not nameIndex.flags() & QtCore.Qt.ItemIsEditable:
@@ -281,8 +281,8 @@ class CollectionModel(BaseLibraryModel):
             uid = index.sibling(index.row(), UidColumn).data()
             collections = self.database.getCollectionsFromUid(uid)
             if len(collections) > 1:
-                toolTip = u'{} also appears in the following collections:<br/>'.format(name) + \
-                    u'<ul style="margin-top: 0px; margin-left: 0px; margin-right:10px; -qt-list-indent: 0;">'
+                toolTip = '{} also appears in the following collections:<br/>'.format(name) + \
+                    '<ul style="margin-top: 0px; margin-left: 0px; margin-right:10px; -qt-list-indent: 0;">'
                 for collectionId in collections:
                     collection = self.database.referenceModel.allCollections[collectionId]
                     if collection == self.collection:
@@ -290,10 +290,10 @@ class CollectionModel(BaseLibraryModel):
                     soundIndex = self.database.getIndexForUid(uid, collection)
                     bank = soundIndex >> 7
                     prog = (soundIndex & 127) + 1
-                    toolTip += u'<li>{}: <b>{}{:03}</b></li>'.format(
+                    toolTip += '<li>{}: <b>{}{:03}</b></li>'.format(
                         factoryPresetsNamesDict.get(collection, collection), 
                         string.ascii_uppercase[bank], prog)
-                return toolTip + u'</ul>'
+                return toolTip + '</ul>'
         elif role == QtCore.Qt.StatusTipRole:
             if not BaseLibraryModel.data(self, index.sibling(index.row(), 0)):
                 return 'Slot empty; drop a sound to it or right click to init a new one'
@@ -306,8 +306,8 @@ class CollectionModel(BaseLibraryModel):
                 for collectionId in collections:
                     collection = self.database.referenceModel.allCollections[collectionId]
                     if collection != self.collection:
-                        names.append(u'"{}"'.format(collection))
-                return u'"{}" also appears in: {}'.format(name, ', '.join(names))
+                        names.append('"{}"'.format(collection))
+                return '"{}" also appears in: {}'.format(name, ', '.join(names))
 #        if not index.sibling(index.row(), 0).data() and index.column() == NameColumn and role == QtCore.Qt.DisplayRole:
 #            return 'suca'
 #        return 0

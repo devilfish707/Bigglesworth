@@ -1,4 +1,5 @@
-from string import uppercase
+from bigglesworth.py3compat import old_div
+from string import ascii_uppercase as uppercase
 from unidecode import unidecode
 
 from Qt import QtCore, QtGui, QtWidgets, QtSql
@@ -75,7 +76,7 @@ class CollectionValidator(QtGui.QRegExpValidator):
     def __init__(self):
         QtGui.QRegExpValidator.__init__(self, QtCore.QRegExp(r'^(?!.* {2})(?=\S)[a-zA-Z0-9\ \-\_]+$'))
         self.referenceModel = QtWidgets.QApplication.instance().database.referenceModel
-        self.allCollections = [c.lower() for c in self.referenceModel.allCollections + factoryPresetsNamesDict.values()]
+        self.allCollections = [c.lower() for c in self.referenceModel.allCollections + list(factoryPresetsNamesDict.values())]
         self.allCollections.extend(('main library', 'uid', 'tags'))
 
     def validate(self, input, pos):
@@ -160,7 +161,7 @@ class ImportWaiter(QtWidgets.QDialog):
             while parent and not parent.isVisible():
                 parent = parent.parent()
             center = parent.geometry().center()
-            self.move(center.x() - self.width() / 2, center.y() - self.height() / 2)
+            self.move(center.x() - old_div(self.width(), 2), center.y() - old_div(self.height(), 2))
 
     def hide(self):
         QtWidgets.QDialog.hide(self)
@@ -376,11 +377,11 @@ class BaseImportDialog(QtWidgets.QDialog):
             if not collList:
                 collList = ['(Main library only)']
             names.append(name.strip())
-            colls.append(u'<b>{}</b>: {}'.format(name.strip(), ', '.join(factoryPresetsNamesDict.get(c, c) for c in collList)))
-        dupItem = QtGui.QStandardItem(u', '.join(set(names)))
+            colls.append('<b>{}</b>: {}'.format(name.strip(), ', '.join(factoryPresetsNamesDict.get(c, c) for c in collList)))
+        dupItem = QtGui.QStandardItem(', '.join(set(names)))
         if colls:
             colls = set(colls)
-            dupItem.setData(u'Duplicate locations:<ul><li>' + '</li><li>'.join(coll for coll in colls) + '</li></ul>'
+            dupItem.setData('Duplicate locations:<ul><li>' + '</li><li>'.join(coll for coll in colls) + '</li></ul>'
                 , QtCore.Qt.ToolTipRole)
         
         self.dumpModel.appendRow([checkItem, indexItem, nameItem, catItem, dupItem, destItem])
@@ -789,25 +790,25 @@ class SoundImport(BaseImportDialog):
     def processSysEx(self):
         try:
             with open(self.filePath, 'rb') as syx:
-                full = iter(map(ord, syx.read()))
+                full = iter(syx.read())
             self.waiter.show()
             while True:
-                init = full.next()
+                init = next(full)
                 if init != INIT:
                     break
-                device = full.next(), full.next()
+                device = next(full), next(full)
                 #devId
-                full.next()
-                msgType = full.next()
+                next(full)
+                msgType = next(full)
                 if device != (IDW, IDE) and msgType != SNDD:
                     current = None
                     while current != 0xf7:
-                        current = full.next()
+                        current = next(full)
                     continue
                 current = None
                 data = []
                 while current != 0xf7:
-                    current = full.next()
+                    current = next(full)
                     data.append(current)
                 self.processData(data[:-2])
         except StopIteration:
@@ -885,7 +886,7 @@ class SoundImport(BaseImportDialog):
         newName = ''.join(c for c in fileName if c in chr2ord)[:32]
         if not newName:
             newName = 'New ' + QtCore.QDate.currentDate().toString('dd-MM-yy')
-        allCollections = [c.lower() for c in self.referenceModel.allCollections + factoryPresetsNamesDict.values()]
+        allCollections = [c.lower() for c in self.referenceModel.allCollections + list(factoryPresetsNamesDict.values())]
         allCollections.append('main library')
         if newName.lower() in allCollections:
             suffix = 1
@@ -1061,7 +1062,7 @@ class Dumper(QtWidgets.QDialog):
 
     def updateClock(self):
         elapsed = (self.elapsed.elapsed() - self.deltaT) * .001
-        min, secs = map(int, divmod(elapsed, 60))
+        min, secs = list(map(int, divmod(elapsed, 60)))
         if min:
             text = '{:01}m {:02}s'.format(min, secs)
         else:
@@ -1072,7 +1073,7 @@ class Dumper(QtWidgets.QDialog):
             if eta < 1:
                 text = 'almost...'
             else:
-                min, secs = map(int, divmod(eta, 60))
+                min, secs = list(map(int, divmod(eta, 60)))
                 if min:
                     text = '{:01}m {:02}s'.format(min, secs)
                 else:
@@ -1083,7 +1084,7 @@ class Dumper(QtWidgets.QDialog):
     def checkClock(self):
         if not self.count:
             return
-        self.eta = (self.elapsed.elapsed() - self.deltaT) * .001 * self.tot / self.count
+        self.eta = old_div((self.elapsed.elapsed() - self.deltaT) * .001 * self.tot, self.count)
 
     def reject(self):
         if self.blockable:
@@ -1543,7 +1544,7 @@ class DumpReceiveDialog(DumpDialog):
 
     def overwrite(self, state, save=True):
         self.tableModel.blockSignals(True)
-        for index, (uid, nameItem, checkItem) in self.soundsDict.items():
+        for index, (uid, nameItem, checkItem) in list(self.soundsDict.items()):
             if checkItem.data(QtCore.Qt.CheckStateRole) and state:
                 font = self.strokeFont
             else:
@@ -1705,7 +1706,7 @@ class DumpReceiveDialog(DumpDialog):
             self.sourceModel = self.tableModel = self.selectedCollection = None
             return
         sounds = {}
-        for row, data in self.soundData.items():
+        for row, data in list(self.soundData.items()):
             if self.tableModel.item(row, 0).data(QtCore.Qt.CheckStateRole):
                 sounds[row] = data
         self.sourceModel = self.tableModel = self.selectedCollection = None

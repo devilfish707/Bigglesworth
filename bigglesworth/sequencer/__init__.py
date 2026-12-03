@@ -1,5 +1,6 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
+from bigglesworth.py3compat import old_div
 import sys, os
 from math import modf
 from bisect import bisect_left
@@ -7,10 +8,10 @@ from xml.etree import ElementTree as ET
 from uuid import uuid4
 import numpy as np
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtSql, QtWidgets
-from PyQt4.QtGui import QStyleOptionFrameV3
+from PyQt5.QtWidgets import QStyleOptionFrame as QStyleOptionFrameV3
 QtWidgets.QStyleOptionFrameV3 = QStyleOptionFrameV3
 
 if __name__ == '__main__':
@@ -32,7 +33,7 @@ event2MidiFileClasses = {
     NoteOffEvent: midifile.NoteOffEvent, 
     CtrlEvent: midifile.ControlChangeEvent, 
 }
-midiEvent2EventClasses = {v:k for k, v in event2MidiFileClasses.items()}
+midiEvent2EventClasses = {v:k for k, v in list(event2MidiFileClasses.items())}
 
 #def event2MidiFile(event):
 #    midiEvent = event.midiEvent
@@ -126,7 +127,7 @@ class SongProxyModel(QtCore.QIdentityProxyModel):
                 try:
                     return QtCore.QIdentityProxyModel.setData(self, 
                         index.sibling(index.row(), DataColumn), 
-                        unicode(ET.tostring(root, encoding='utf-8').decode('utf-8')), 
+                        str(ET.tostring(root, encoding='utf-8').decode('utf-8')), 
                         role)
                 finally:
                     self.dataChangedSignal.emit(index)
@@ -189,7 +190,7 @@ class TestMidiDevice(QtCore.QObject):
 
     def inputEvent(self, event):
         if event.type == mdSYSEX:
-            newEvent = MidiEvent(SYSEX, event.port, map(int, event.sysex))
+            newEvent = MidiEvent(SYSEX, event.port, list(map(int, event.sysex)))
         else:
             return
         self.midiEvent.emit(newEvent)
@@ -689,7 +690,7 @@ class SequencerWindow(QtWidgets.QMainWindow):
 
     def exportSong(self):
         events = self.structure.midiEvents()
-        if len(events) == 1 and events.values()[0][0].eventType == -1:
+        if len(events) == 1 and list(events.values())[0][0].eventType == -1:
             return
         filePath = SongExportDialog(self, self.structure.title).exec_()
         if filePath:
@@ -874,18 +875,18 @@ class SequencerWindow(QtWidgets.QMainWindow):
                         try:
                             assert not midiEvent.velocity and midiEvent.pitch in noteOnEvents
                             noteOnData = noteOnEvents[midiEvent.pitch]
-                            time = midiEvent.tick / resolution
+                            time = old_div(midiEvent.tick, resolution)
                             assert noteOnData[0] < time, 'boh'
                             noteData.append((midiEvent.pitch, noteOnData[1], noteOnData[0], time - noteOnData[0], midiEvent.velocity))
                             noteOnEvents.pop(midiEvent.pitch)
                         except:
-                            noteOnEvents[midiEvent.pitch] = midiEvent.tick / resolution, midiEvent.velocity
+                            noteOnEvents[midiEvent.pitch] = old_div(midiEvent.tick, resolution), midiEvent.velocity
                         if channel is None:
                             channel = midiEvent.channel
                     elif isinstance(midiEvent, midifile.NoteOffEvent):
                         try:
                             noteOnData = noteOnEvents[midiEvent.pitch]
-                            time = midiEvent.tick / resolution
+                            time = old_div(midiEvent.tick, resolution)
                             assert noteOnData[0] < time, 'Wrong NoteOff time?'
                             noteData.append((midiEvent.pitch, noteOnData[1], noteOnData[0], time - noteOnData[0], midiEvent.velocity))
                             noteOnEvents.pop(midiEvent.pitch)
@@ -893,9 +894,9 @@ class SequencerWindow(QtWidgets.QMainWindow):
                             print(e)
                     elif isinstance(midiEvent, midifile.ControlChangeEvent):
                         try:
-                            ctrlEvents[midiEvent.control].append((midiEvent.value, midiEvent.tick / resolution))
+                            ctrlEvents[midiEvent.control].append((midiEvent.value, old_div(midiEvent.tick, resolution)))
                         except:
-                            ctrlEvents[midiEvent.control] = [(midiEvent.value, midiEvent.tick / resolution)]
+                            ctrlEvents[midiEvent.control] = [(midiEvent.value, old_div(midiEvent.tick, resolution))]
                         if channel is None:
                             channel = midiEvent.channel
                     elif isinstance(midiEvent, midifile.SysexEvent) and midiEvent.data[:3] == [9, IDW, IDE]:
@@ -903,22 +904,22 @@ class SequencerWindow(QtWidgets.QMainWindow):
                         parameterIndex = midiEvent.data[6] * 128 + midiEvent.data[7]
                         parameterId = (part << 15) + (parameterIndex << 4)
                         try:
-                            blofeldEvents[parameterId].append((midiEvent.data[8], midiEvent.tick / resolution))
+                            blofeldEvents[parameterId].append((midiEvent.data[8], old_div(midiEvent.tick, resolution)))
                         except:
-                            blofeldEvents[parameterId] = [(midiEvent.data[8], midiEvent.tick / resolution)]
+                            blofeldEvents[parameterId] = [(midiEvent.data[8], old_div(midiEvent.tick, resolution))]
                     elif isinstance(midiEvent, midifile.MarkerEvent):
                         if midiEvent.text == 'Loop start':
-                            loopStart = midiEvent.tick / resolution
+                            loopStart = old_div(midiEvent.tick, resolution)
                         elif midiEvent.text == 'Loop end':
-                            loopEnd = midiEvent.tick / resolution
+                            loopEnd = old_div(midiEvent.tick, resolution)
                         else:
-                            markerEvents.append((midiEvent.text, midiEvent.tick / resolution))
+                            markerEvents.append((midiEvent.text, old_div(midiEvent.tick, resolution)))
                     elif isinstance(midiEvent, midifile.SetTempoEvent):
                         tempoEvents.append(midiEvent)
                     elif isinstance(midiEvent, midifile.TimeSignatureEvent):
                         meterEvents.append(midiEvent)
                     elif isinstance(midiEvent, midifile.EndOfTrackEvent):
-                        endOfTrack = max(endOfTrack, midiEvent.tick / resolution)
+                        endOfTrack = max(endOfTrack, old_div(midiEvent.tick, resolution))
 
 #            if index == 2:
 #                print(noteData)
@@ -950,13 +951,13 @@ class SequencerWindow(QtWidgets.QMainWindow):
             if not meterEvent.tick:
                 self.structure.meters[0].setMeter(meterEvent.numerator, meterEvent.denominator)
             else:
-                self.structure.addMeter(meterEvent.numerator, meterEvent.denominator, meterEvent.tick / resolution)
+                self.structure.addMeter(meterEvent.numerator, meterEvent.denominator, old_div(meterEvent.tick, resolution))
 
         for tempoEvent in tempoEvents:
             if not tempoEvent.tick:
                 self.structure.tempos[0].setTempo(tempoEvent.get_bpm())
             else:
-                self.structure.addTempo(tempoEvent.get_bpm(), tempoEvent.tick / resolution)
+                self.structure.addTempo(tempoEvent.get_bpm(), old_div(tempoEvent.tick, resolution))
 
         if loopStart is not None and loopEnd is not None:
             self.structure.addLoop(loopStart, loopEnd)
@@ -993,14 +994,14 @@ class SequencerWindow(QtWidgets.QMainWindow):
     def setPlayAnimation(self):
         self.playAnimation.clear()
         tempoIter = iter(self.structure.tempos)
-        currentTempo = tempoIter.next()
+        currentTempo = next(tempoIter)
         currentTime = 0
         currentPos = 0
         keepGoing = True
         while keepGoing:
             animation = QtCore.QPropertyAnimation(self, b'playheadTime')
             try:
-                nextTempo = tempoIter.next()
+                nextTempo = next(tempoIter)
                 diff = nextTempo.time - currentTempo.time
             except:
                 nextTempo = None
@@ -1030,7 +1031,7 @@ class SequencerWindow(QtWidgets.QMainWindow):
         except:
             meter = self.structure.meters[max(0, bisect_left(self.structure.meterTimes, time) - 1)]
         #rounding necessary due to 0.999...
-        self.timeStampChanged.emit(bar, round(rest / meter.beatRatio, 8))
+        self.timeStampChanged.emit(bar, round(old_div(rest, meter.beatRatio), 8))
 
     def toggleWindowState(self):
         if self.windowState:

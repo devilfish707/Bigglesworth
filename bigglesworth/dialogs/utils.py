@@ -5,7 +5,7 @@ from unidecode import unidecode
 from Qt import QtGui
 
 def getASCII(char):
-    if 32 <= ord(char) <= 126 or char == u'°':
+    if 32 <= ord(char) <= 126 or char == '°':
         return char
     #Some characters (like ß) are converted as multiple letters; to avoid
     #confusion with 16 characters limit in names, get only the first one

@@ -4,8 +4,8 @@ REV_VERSION = 5
 __version__ = '{}.{}.{}'.format(MAJ_VERSION, MIN_VERSION, REV_VERSION)
 
 def isNewer(*version):
-    if len(version) == 1 and isinstance(version[0], (str, unicode)):
-        version = map(int, version[0].split('.'))
+    if len(version) == 1 and isinstance(version[0], str):
+        version = list(map(int, version[0].split('.')))
     return getUniqueVersion(*version) > getUniqueVersion()
 
 def getUniqueVersion(majVersion=MAJ_VERSION, minVersion=MIN_VERSION, revVersion=REV_VERSION):

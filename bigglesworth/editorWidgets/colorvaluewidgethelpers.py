@@ -1,8 +1,9 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-from __future__ import division
 
+
+from bigglesworth.py3compat import old_div
 from Qt import QtCore, __binding__
 from combo import _Combo
 
@@ -21,7 +22,7 @@ class ValueEditor(_Combo):
             currentValue = parent.value
             self.minimum = parent.minimum
         self.step = parent.step
-        self.setCurrentIndex((currentValue - self.minimum) / self.step)
+        self.setCurrentIndex(old_div((currentValue - self.minimum), self.step))
         self.lineEdit().returnPressed.connect(self.lookUpValue)
         self.currentIndexChanged.connect(lambda index: parent.setValue(self.minimum + index * self.step))
         self.setMouseTracking(True)
@@ -34,8 +35,8 @@ class ValueEditor(_Combo):
         return _Combo.eventFilter(self, source, event)
 
     def showEvent(self, event):
-        x = int(self.parentWidget.rect().center().x() - (self.width() / 2))
-        y = int(self.parentWidget.rect().center().y() - (self.height() / 2))
+        x = int(self.parentWidget.rect().center().x() - (old_div(self.width(), 2)))
+        y = int(self.parentWidget.rect().center().y() - (old_div(self.height(), 2)))
         pos = self.parentWidget.mapTo(self.window(), QtCore.QPoint(x, y))
         if pos.x() + self.width() > self.window().width():
             pos.setX(self.window().width() - self.width())

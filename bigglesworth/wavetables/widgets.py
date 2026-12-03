@@ -1,8 +1,10 @@
 # *-* encoding: utf-8 *-*
+from bigglesworth.py3compat import old_div
 import sys
 from uuid import uuid4
 
 from Qt import QtCore, QtGui, QtWidgets
+from bigglesworth.compatibility import legacyWheelEvent
 
 from bigglesworth.utils import sanitize, loadUi, getCardinal
 from bigglesworth.dialogs.messageboxes import AdvancedMessageBox
@@ -117,7 +119,7 @@ class MultiStateButton(QtWidgets.QPushButton):
     @property
     def currentId(self):
         try:
-            return self.ids.keys()[self.ids.values().index(self.currentState)]
+            return list(self.ids.keys())[list(self.ids.values()).index(self.currentState)]
         except:
             return None
 
@@ -179,7 +181,7 @@ class MultiStateButton(QtWidgets.QPushButton):
         self.setText(text)
         self.setIcon(icon)
         self.stateChanged.emit(state)
-        self.idChanged.emit(self.ids.keys()[self.ids.values().index(state)])
+        self.idChanged.emit(list(self.ids.keys())[list(self.ids.values()).index(state)])
 
 
 class MiniSlider(QtWidgets.QWidget):
@@ -262,13 +264,13 @@ class MiniSlider(QtWidgets.QWidget):
         color = self.palette().color(QtGui.QPalette.ButtonText)
         qp.setPen(color.adjusted(a=128))
         left = self.arrowWidth + 1
-        qp.drawLine(left, 0, left, self.arrowWidth / 2)
+        qp.drawLine(left, 0, left, old_div(self.arrowWidth, 2))
         qp.drawLine(left, 0, left + width, 0)
-        qp.drawLine(left + width, 0, left + width, self.arrowWidth / 2)
+        qp.drawLine(left + width, 0, left + width, old_div(self.arrowWidth, 2))
         if self.default is not None:
             qp.setPen(QtGui.QPen(color, 2))
             defaultPos = int(self.arrowWidth + (float(self.default - self.minimum) / (self.maximum - self.minimum)) * width)
-            qp.drawLine(defaultPos, 0, defaultPos, self.arrowWidth / 2)
+            qp.drawLine(defaultPos, 0, defaultPos, old_div(self.arrowWidth, 2))
 
         arrowPos = int(self.arrowWidth + (float(self.value - self.minimum) / (self.maximum - self.minimum)) * width)
         qp.translate(arrowPos, 0)
@@ -307,13 +309,13 @@ class ClipSlopeSlider(QtWidgets.QSlider):
         option = QtWidgets.QStyleOptionSlider()
         self.initStyleOption(option)
         handleRect = self.style().subControlRect(QtWidgets.QStyle.CC_Slider, option, QtWidgets.QStyle.SC_SliderHandle, self)
-        left = handleRect.width() / 2
+        left = old_div(handleRect.width(), 2)
         value = self.style().sliderValueFromPosition(self.minimum(), self.maximum(), pos.x() - left, self.width() - handleRect.width())
         if not value or value <= -self.zeroRange or value >= self.zeroRange:
             return self.setValue(value)
-        if value < -self.zeroRange / 2:
+        if value < old_div(-self.zeroRange, 2):
             value = -self.zeroRange
-        elif -self.zeroRange / 2 <= value <= self.zeroRange / 2:
+        elif old_div(-self.zeroRange, 2) <= value <= old_div(self.zeroRange, 2):
             value = 0
         else:
             value = self.zeroRange
@@ -338,7 +340,7 @@ class ClipSlopeSlider(QtWidgets.QSlider):
         self.previous = value
         QtWidgets.QSlider.setValue(self, value)
         if value:
-            self.slope = float(abs(value) - self.zeroRange + 1) / ((self.maximum() - self.minimum()) / 2 + 1 - self.zeroRange)
+            self.slope = float(abs(value) - self.zeroRange + 1) / (old_div((self.maximum() - self.minimum()), 2) + 1 - self.zeroRange)
             self.slope *= 1 if value > 0 else -1
         else:
             self.slope = 0
@@ -356,7 +358,7 @@ class ClipSlopeIcon(QtWidgets.QLabel):
         self.slider = slider
 
     def wheelEvent(self, event):
-        event = QtGui.QWheelEvent(event.pos(), -event.delta(), event.buttons(), event.modifiers(), QtCore.Qt.Horizontal)
+        event = legacyWheelEvent(event.pos(), event.globalPos(), -event.delta(), event.buttons(), event.modifiers(), QtCore.Qt.Horizontal)
         QtWidgets.QApplication.sendEvent(self.slider, event)
 
 
@@ -527,7 +529,7 @@ class PianoStatusWidget(QtWidgets.QFrame):
 
     def minimumSizeHint(self):
         size = QtWidgets.QApplication.fontMetrics().height() * 1.5
-        return QtCore.QSize(size, size)
+        return QtCore.QSize(int(size), int(size))
 
     def mousePressEvent(self, event):
         if event.button() == QtCore.Qt.LeftButton:
@@ -613,9 +615,9 @@ class AddMultiEnvWidget(QtWidgets.QWidget):
             self.parentBtn.addRequested.emit([None for _ in range(self.countSpin.value())], wave)
             return
         elif parity == 1:
-            items = range(3, self.countSpin.value() * 2 + 3, 2)
+            items = list(range(3, self.countSpin.value() * 2 + 3, 2))
         else:
-            items = range(2, self.countSpin.value() * 2 + 2, 2)
+            items = list(range(2, self.countSpin.value() * 2 + 2, 2))
         self.parentBtn.addRequested.emit(items, wave)
 
 #        self.addBtn.clicked.connect(lambda: button.addRequested.emit(self.countSpin.value(), self.waveCombo.currentIndex()))
@@ -874,12 +876,12 @@ class WaveWidget(QtWidgets.QWidget):
         self.negativePath = QtGui.QPainterPath()
         if not self.isVisible():
             return
-        y = (self.height() - 5) / 2
+        y = old_div((self.height() - 5), 2)
         count = self.width() - 4
         values = waveFunction[abs(self.fract) >> 7](1, count)
         self.positivePath.moveTo(0, -values[0] * y)
         self.negativePath.moveTo(0, values[0] * y)
-        for x, v in zip(range(count), values):
+        for x, v in zip(list(range(count)), values):
             self.positivePath.lineTo(x, -v * y)
             self.negativePath.lineTo(x, v * y)
         self.negativePath.translate(2.5, y + 1)
@@ -1116,7 +1118,7 @@ class EnvelopeHarmonicsSlider(QtWidgets.QWidget):
         qp.setBrush(QtCore.Qt.white)
         qp.drawText(self.fakeCombo.geometry().adjusted(0, 0, -self.arrowWidth, 0), QtCore.Qt.AlignCenter, '/{}'.format(abs(self.fract) & 127))
         qp.setRenderHints(qp.Antialiasing)
-        qp.translate(self.rect().right() - self.arrowWidth / 2 - .5, self.fakeCombo.geometry().center().y() + .5)
+        qp.translate(self.rect().right() - old_div(self.arrowWidth, 2) - .5, self.fakeCombo.geometry().center().y() + .5)
         qp.drawPath(self.arrowPath)
 
 
@@ -1206,13 +1208,13 @@ class HarmonicsSlider(QtWidgets.QWidget):
         if not interactive:
             self.baseSize.setHeight(self.baseSize.height() + fontHeight)
             self.setMinimumSize(self.baseSize)
-            self.labelRect = QtCore.QRect(0, 0, self.baseSize.width(), fontHeight)
+            self.labelRect = QtCore.QRect(0, 0, self.baseSize.width(), int(fontHeight))
             self.panelRect = QtCore.QRect()
         else:
             self.baseSize.setHeight(self.baseSize.height() + fontHeight * 2)
             self.setMinimumSize(self.baseSize)
-            self.panelRect = QtCore.QRect(0, 2, self.baseSize.width(), fontHeight - 4)
-            self.labelRect = QtCore.QRect(0, fontHeight, self.baseSize.width(), fontHeight)
+            self.panelRect = QtCore.QRect(0, 2, self.baseSize.width(), int(fontHeight - 4))
+            self.labelRect = QtCore.QRect(0, int(fontHeight), self.baseSize.width(), int(fontHeight))
 
             self.menu = QtWidgets.QMenu()
             self.menuActionGroup = QtWidgets.QActionGroup(self.menu)
@@ -1233,7 +1235,7 @@ class HarmonicsSlider(QtWidgets.QWidget):
         self.label = '/{}'.format(fract)
         if self.interactive:
             if 'linux' in sys.platform:
-                self.label += u' ▾'
+                self.label += ' ▾'
             else:
                 self.label += '   '
                 self.arrow = True
@@ -1371,7 +1373,7 @@ class HarmonicsSlider(QtWidgets.QWidget):
         count = self.panelRect.width() - 4
         values = waveFunction[abs(self.fract) >> 7](1, count)
 #        ratio = self.value / 2.
-        for x, v in zip(range(count), values):
+        for x, v in zip(list(range(count)), values):
             self.positivePath.lineTo(x, -v * y * self.value)
             self.negativePath.lineTo(x, v * y * self.value)
         self.negativePath.translate(2, 2 + y)
@@ -1659,7 +1661,7 @@ class DefaultSlider(QtWidgets.QSlider):
         try:
             self.setValue(self.defaultValue)
         except:
-            self.setValue(self.minimum() + (self.maximum() - self.minimum()) / 2)
+            self.setValue(self.minimum() + old_div((self.maximum() - self.minimum()), 2))
 
     def mousePressEvent(self, event):
         if event.button() == QtCore.Qt.MiddleButton:
@@ -1753,8 +1755,8 @@ class SwitchableHandle(QtWidgets.QWidget):
         qp.translate(.5, .5)
         qp.drawRoundedRect(0, 0, width - 1, self.handleWidth - 1, 2, 2)
         qp.setPen(self.arrowPen)
-        ratio = width / 128
-        deltaX = width / ratio
+        ratio = old_div(width, 128)
+        deltaX = old_div(width, ratio)
         qp.translate(deltaX * .5, (self.handleWidth - 1) * .5)
         if self.collapsed:
             qp.rotate(180)
@@ -1845,7 +1847,7 @@ class SwitchablePanel(QtWidgets.QWidget):
 class CollapsibleGroupBox(QtWidgets.QGroupBox):
     collapsed = False
     collapsedChanged = QtCore.pyqtSignal(bool)
-    arrows = u'▾▴'
+    arrows = '▾▴'
 
     def __init__(self, *args, **kwargs):
         QtWidgets.QGroupBox.__init__(self, *args, **kwargs)
@@ -1859,7 +1861,7 @@ class CollapsibleGroupBox(QtWidgets.QGroupBox):
         if title is None:
             title = self._title
         self._title = title
-        QtWidgets.QGroupBox.setTitle(self, u'{0} {1} {0}'.format(self.arrows[self.collapsed], title))
+        QtWidgets.QGroupBox.setTitle(self, '{0} {1} {0}'.format(self.arrows[self.collapsed], title))
 
     def checkHover(self, pos):
         option = QtWidgets.QStyleOptionGroupBox()
@@ -2017,7 +2019,7 @@ class KeyFrameView(QtWidgets.QGraphicsView):
     def _resizeEvent(self, event):
         transform = QtGui.QTransform()
         height = self.viewport().height()
-        ratio = height / (self.scene().height() + 8)
+        ratio = old_div(height, (self.scene().height() + 8))
         transform.scale(ratio, ratio)
         self.setTransform(transform)
 
@@ -2106,7 +2108,7 @@ class KeyFrameView(QtWidgets.QGraphicsView):
         self.dragObject.exec_(QtCore.Qt.CopyAction|QtCore.Qt.MoveAction)
 
     def wheelEvent(self, event):
-        event = QtGui.QWheelEvent(event.pos(), -event.delta(), event.buttons(), event.modifiers(), QtCore.Qt.Horizontal)
+        event = legacyWheelEvent(event.pos(), event.globalPos(), -event.delta(), event.buttons(), event.modifiers(), QtCore.Qt.Horizontal)
         QtWidgets.QApplication.sendEvent(self.horizontalScrollBar(), event)
 #        self.horizontalScrollBar().wheelEvent(event)
 
@@ -2327,7 +2329,7 @@ class WaveTableCurrentView(QtWidgets.QGraphicsView):
         waveIter = iter(zip(self.wavePaths, self.wavePathItems))
         for keyFrame in self.keyFrames:
             for i, waveData in enumerate(self.keyFrames.bounce(keyFrame.nextTransform, setValues=False)):
-                wavePath, wavePathItem = waveIter.next()
+                wavePath, wavePathItem = next(waveIter)
                 for sample, value in enumerate(waveData):
                     wavePath.setElementPositionAt(sample, sample, value)
                 wavePathItem.setPath(wavePath)
@@ -2362,7 +2364,7 @@ class WaveTableMiniView(QtWidgets.QGraphicsView):
 class ExtendedTabBar(QtWidgets.QTabBar):
     def tabSizeHint(self, index):
         hint = QtWidgets.QTabBar.tabSizeHint(self, index)
-        hint.setWidth(self.parent().width() / self.count() - 1)
+        hint.setWidth(old_div(self.parent().width(), self.count()) - 1)
         return hint
 
 
@@ -2644,7 +2646,7 @@ class IndexSlider(QtWidgets.QSlider):
         option.tickPosition |= self.TicksBothSides
         handleRect = self.style().subControlRect(QtWidgets.QStyle.CC_Slider, option, QtWidgets.QStyle.SC_SliderHandle, self)
         self.grooveRect = self.style().subControlRect(QtWidgets.QStyle.CC_Slider, option, QtWidgets.QStyle.SC_SliderGroove, self)
-        ticksUpRect = QtCore.QRect(handleRect.width() / 2, 0, self.width() - handleRect.width() + 1, self.grooveRect.top())
+        ticksUpRect = QtCore.QRect(old_div(handleRect.width(), 2), 0, self.width() - handleRect.width() + 1, self.grooveRect.top())
         ticksDownRect = ticksUpRect.translated(0, self.grooveRect.bottom() - 1).adjusted(0, 0, 0, 2)
         self.ticksRect = ticksUpRect | ticksDownRect
         self.ticksRegion = QtGui.QRegion(ticksUpRect) | QtGui.QRegion(ticksDownRect)
@@ -2739,7 +2741,7 @@ class CheckBoxDelegate(QtWidgets.QStyledItemDelegate):
 
         painter.setRenderHints(QtGui.QPainter.Antialiasing)
         painter.save()
-        painter.translate(option.rect.x() + (option.rect.width() - self.squareSize) / 2, option.rect.y() + (option.rect.height() - self.squareSize) / 2)
+        painter.translate(option.rect.x() + old_div((option.rect.width() - self.squareSize), 2), option.rect.y() + old_div((option.rect.height() - self.squareSize), 2))
         painter.save()
         if self.tinyNumber:
             painter.translate(0, -6)

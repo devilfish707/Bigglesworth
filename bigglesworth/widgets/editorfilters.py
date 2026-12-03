@@ -1,9 +1,10 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
+from bigglesworth.py3compat import old_div
 import sys, os
 from math import log
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets
 QtCore.pyqtSignal = QtCore.Signal
@@ -25,9 +26,9 @@ for m in (10, 100, 1000, 10000):
         freq = f * m
         if freq > freqMax:
             break
-        freqLines.append((log(freq, freqMax) - freqLeft) / freqWidth)
+        freqLines.append(old_div((log(freq, freqMax) - freqLeft), freqWidth))
 
-Bypass, LP24, LP12, BP24, BP12, HP24, HP12, Notch24, Notch12, CombPlus, CombMinus, PPG = range(12)
+Bypass, LP24, LP12, BP24, BP12, HP24, HP12, Notch24, Notch12, CombPlus, CombMinus, PPG = list(range(12))
 filterTypes = Bypass, LP24, LP12, BP24, BP12, HP24, HP12, Notch24, Notch12, CombPlus, CombMinus, PPG
 filterNames = (
     'Bypass',
@@ -306,7 +307,7 @@ class FilterScene(QtWidgets.QGraphicsScene):
                     line.setPen(self.freqLineMid)
                 else:
                     line.setPen(self.freqLineTen)
-                    freqText = self.addSimpleText(freqTexts.next())
+                    freqText = self.addSimpleText(next(freqTexts))
                     freqText.setFlags(freqText.flags() | freqText.ItemIgnoresTransformations)
                     freqText.setBrush(QtGui.QColor(QtCore.Qt.darkGray))
                     freqText.setX(x)

@@ -21,7 +21,7 @@ class BaseFileDialog(QtWidgets.QFileDialog):
         Home: QtGui.QDesktopServices.HomeLocation, 
         Data: QtGui.QDesktopServices.DataLocation, 
         }
-    for k, v in _locations.items():
+    for k, v in list(_locations.items()):
         _locations[k] = QtCore.QUrl.fromLocalFile(QtGui.QDesktopServices.storageLocation(v))
     _locations[Computer] = QtCore.QUrl('file://')
     _locations[Program] = QtCore.QUrl.fromLocalFile(QtCore.QDir.currentPath())
@@ -118,7 +118,7 @@ class BaseFileDialog(QtWidgets.QFileDialog):
         #Ensure that the icons are set before changing them
         QtWidgets.QApplication.processEvents()
         if icons:
-            for index, icon in icons.items():
+            for index, icon in list(icons.items()):
                 self.sidebar.model().item(index, 0).setData(icon, QtCore.Qt.DecorationRole)
         self.sidebar.model().blockSignals(False)
         self.sidebar.viewport().update()
@@ -217,7 +217,7 @@ class UnknownFileImport(BaseFileDialog):
                 syx.seek(-1, 2)
                 assert ord(syx.read(1)) == 0xf7, 'Not a valid SysEx file'
                 syx.seek(0)
-                bytes = map(ord, syx.read(10))
+                bytes = list(syx.read(10))
             content = self.getContentType(bytes[1:])
             if content:
                 return self.SysExFile | content

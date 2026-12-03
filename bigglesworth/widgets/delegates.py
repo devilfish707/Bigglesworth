@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 import json
 
 from Qt import QtCore, QtGui, QtWidgets
@@ -201,7 +202,7 @@ class CheckBoxDelegate(QtWidgets.QStyledItemDelegate):
         self.initStyleOption(option, index)
         painter.setRenderHints(QtGui.QPainter.Antialiasing)
         painter.save()
-        painter.translate(option.rect.x() + option.rect.width() / 2 - 5, option.rect.y() + option.rect.height() / 2 - 5)
+        painter.translate(option.rect.x() + old_div(option.rect.width(), 2) - 5, option.rect.y() + old_div(option.rect.height(), 2) - 5)
         painter.setPen(self.square_pen)
         painter.drawRect(0, 0, 10, 10)
         if index.data(QtCore.Qt.CheckStateRole):

@@ -109,7 +109,7 @@ class SelectorWidget(QtWidgets.QFrame):
         self.itemsChanged.emit(set(self._items))
 
     def setAll(self):
-        self.setItems(range(self.count))
+        self.setItems(list(range(self.count)))
 
     def isFull(self):
         return len(self._items) == self.count

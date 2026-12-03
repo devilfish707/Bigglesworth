@@ -11,7 +11,7 @@ contributors = 'Thibault Appourchaux',
 testers = 'Don Petersen', 
 donors = (
     'Nick Sherman', 'Piet Wagner', 'Arnaud Pecqueur', 'Pierre Letzelter', 'David Stanton', 
-    u'Frederik Brückner', 
+    'Frederik Brückner', 
 )
 
 thanksto = helpers + contributors + testers + donors
@@ -80,7 +80,7 @@ class AboutDialog(QtWidgets.QDialog):
         self.anim.setDuration(15000)
         self.anim.setStartValue(self.height())
 
-        text = u'''
+        text = '''
             The open and multi-platform editor
             for the Waldorf Blofeld Synthesizer
             
@@ -95,7 +95,7 @@ class AboutDialog(QtWidgets.QDialog):
             The people at Synth Cafè
             and all the users!
             '''.format(version=__version__, thanksto='\n'.join(thanksto))
-        self.text = '\n'.join(map(unicode.strip, text.strip().split('\n')))
+        self.text = '\n'.join(map(str.strip, text.strip().split('\n')))
 
         rect = QtCore.QRect(0, 0, self.width(), 10000)
         self.textRect = self.fontMetrics().boundingRect(rect, 0x1000, self.text)

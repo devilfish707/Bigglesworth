@@ -1,8 +1,9 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
+from bigglesworth.py3compat import old_div
 import sys, os
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets
 
@@ -68,7 +69,7 @@ class BigButton(QtWidgets.QWidget):
         metrics = QtGui.QFontMetrics(font)
         lines = len(self.text.splitlines())
         self.iconRect = QtCore.QRectF((self.width() - iconSize) * .5, margin, iconSize, iconSize).toRect()
-        self.textRect = QtCore.QRect(0, 0, self.width(), metrics.height() * 1.1 * lines).translated(0, self.height() - margin * 3)
+        self.textRect = QtCore.QRect(0, 0, self.width(), int(metrics.height() * 1.1 * lines)).translated(0, self.height() - margin * 3)
         if lines > 1:
             delta = self.rect().center() - (self.iconRect | self.textRect).center()
             self.iconRect.translate(delta)
@@ -144,11 +145,11 @@ class ButtonsContainer(QtWidgets.QWidget):
 
     def resizeEvent(self, event):
         reference = min(self.height(), self.width())
-        minSize = max(50, (reference - self.baseMargin * 3) / 2)
+        minSize = max(50, old_div((reference - self.baseMargin * 3), 2))
 
-        margin = minSize / 10
-        vSpace = max(self.baseMargin, (self.height() - minSize * 2 - margin) / 2)
-        hSpace = max(self.baseMargin, (self.width() - minSize * 2 - margin) / 2)
+        margin = old_div(minSize, 10)
+        vSpace = max(self.baseMargin, old_div((self.height() - minSize * 2 - margin), 2))
+        hSpace = max(self.baseMargin, old_div((self.width() - minSize * 2 - margin), 2))
         layout = self.layout()
         layout.setRowStretch(0, margin)
         layout.setRowStretch(1, minSize * .5)
@@ -283,8 +284,8 @@ class Welcome(QtWidgets.QDialog):
                 reference = min(geo.width(), geo.height())
                 minSize = min(1000, max(self.minimumWidth(), self.minimumHeight(), reference * .4))
                 self.resize(minSize, minSize)
-            self.move(geo.center().x() - self.width() / 2, geo.center().y() - self.height() / 2)
-        if not self.settings.value('DonationDone', True, bool) and self.main.startTimer.elapsed() / 60000 > 5 and not self.donationLbl.isVisible():
+            self.move(geo.center().x() - old_div(self.width(), 2), geo.center().y() - old_div(self.height(), 2))
+        if not self.settings.value('DonationDone', True, bool) and old_div(self.main.startTimer.elapsed(), 60000) > 5 and not self.donationLbl.isVisible():
             self.donationLbl.setVisible(True)
 
 if __name__ == '__main__':

@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 from Qt import QtGui, QtCore, QtWidgets
 from bigglesworth.widgets import MidiConnectionsWidget
 
@@ -42,7 +43,7 @@ class MidiDuplicateDialog(QtWidgets.QMessageBox):
     def center(self):
         desktop = QtWidgets.QApplication.desktop()
         center = desktop.availableGeometry(QtGui.QCursor.pos()).center()
-        self.move(center.x() - self.width() / 2, center.y() - self.height() / 2)
+        self.move(center.x() - old_div(self.width(), 2), center.y() - old_div(self.height(), 2))
 
     def activate(self, dumping=True, sources=None):
         if dumping:

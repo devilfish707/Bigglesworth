@@ -1,11 +1,12 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 import os
 
 from random import choice, randrange
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets
 
@@ -20,15 +21,15 @@ except:
     donors = 'Nick Sherman', 'Piet Wagner'
 
 convMatrix = {
-    '"': u'`', 
-    '.': u'·', 
+    '"': '`', 
+    '.': '·', 
     'I': 'I1', 
     'E': 'E\\', 
     'O': 'O0'
 }
 
 def _conv(text):
-    newText = u''
+    newText = ''
     for l in text:
         letter = l.upper()
         if letter in convMatrix:
@@ -164,7 +165,7 @@ class MatrixScene(QtWidgets.QGraphicsScene):
             self.chars.append(char)
             widths.append(self.baseMetrics.width(char))
 
-        self.baseWidth = int(sum(widths) / len(widths)) + 2
+        self.baseWidth = int(old_div(sum(widths), len(widths))) + 2
         self.baseHeight = self.baseMetrics.height()
         self.matrix = []
         self.group = QtWidgets.QGraphicsItemGroup()
@@ -270,7 +271,7 @@ class MatrixScene(QtWidgets.QGraphicsScene):
         for c in range(self.columns):
             self.matrix[1][c].clear()
         if line:
-            self.bootIter = iter(zip(range(3, len(line) + 3), line))
+            self.bootIter = iter(zip(list(range(3, len(line) + 3)), line))
         else:
             self.bootIter = iter([(2, '')])
         self.bootText = line
@@ -278,7 +279,7 @@ class MatrixScene(QtWidgets.QGraphicsScene):
 
     def nextChar(self):
         try:
-            pos, char = self.bootIter.next()
+            pos, char = next(self.bootIter)
             self.matrix[1][pos].setBootChar(char)
             rect = QtCore.QRectF(self.matrix[1][pos + 1].pos(), self.matrix[2][pos + 2].pos())
 #            self.cursor.setPos(rect.right() + rect.width() * .6, rect.top() + rect.height() * .3)
@@ -293,7 +294,7 @@ class MatrixScene(QtWidgets.QGraphicsScene):
             QtCore.QTimer.singleShot(randrange(2000), lambda c=c: [self.matrix[1][c].setFont(self.baseFont), self.matrix[1][c].setRandomChar()])
 #            self.matrix[1][c].clear()
 #            self.matrix[1][c].setFont(self.baseFont)
-        for c in [0, 1] + range(len(self.bootText) + 1, self.columns):
+        for c in [0, 1] + list(range(len(self.bootText) + 1, self.columns)):
             self.matrix[1][c].setFont(self.baseFont)
         self.randomCleaner.start()
         QtCore.QTimer.singleShot(2000, self.randomChar.start)
@@ -305,11 +306,11 @@ class MatrixScene(QtWidgets.QGraphicsScene):
         self.keepTime = keepTime if keepTime is not None else self.defaultKeepTime
         self.blankTime = blankTime if blankTime is not None else self.defaultBlankTime
         if not limit:
-            colRange = range(self.columns)
+            colRange = list(range(self.columns))
         else:
             width = max(len(r) for r in text.split())
-            left = (self.columns - width) / 2
-            colRange = range(left, left + width)
+            left = old_div((self.columns - width), 2)
+            colRange = list(range(left, left + width))
         for animation in self.animations:
             self.activeAnimations[animation] = True
             if not randrange(5):
@@ -344,7 +345,7 @@ class MatrixScene(QtWidgets.QGraphicsScene):
 
     def clearColumns(self):
         column = randrange(self.columns)
-        startRow = max(0, randrange(-(self.rows / 2), self.rows - 2))
+        startRow = max(0, randrange(-(old_div(self.rows, 2)), self.rows - 2))
         endRow = min(self.rows, randrange(self.rows))
         for row in range(startRow, endRow):
             if not (row, column) in self.currentText:
@@ -386,7 +387,7 @@ class MatrixScene(QtWidgets.QGraphicsScene):
             self.remaining.pop(index)
             self.matrix[row][column].clear()
         try:
-            self.cleaner.setInterval(randrange(100 / len(self.remaining)))
+            self.cleaner.setInterval(randrange(old_div(100, len(self.remaining))))
         except:
             self.cleaner.setInterval(randrange(10))
 
@@ -399,7 +400,7 @@ class MatrixScene(QtWidgets.QGraphicsScene):
             row, column = self.visibleText.pop(index)
             self.matrix[row][column].clear()
             try:
-                self.clearScene.setInterval(randrange(100 / len(self.visibleText)))
+                self.clearScene.setInterval(randrange(old_div(100, len(self.visibleText))))
             except:
                 self.clearScene.setInterval(randrange(50))
             self.clearScene.start()
@@ -420,7 +421,7 @@ class MatrixScene(QtWidgets.QGraphicsScene):
                 self.randomChar.stop()
                 self.randomCleaner.stop()
             if self.columnsDue:
-                duration /= 2
+                duration = old_div(duration, 2)
                 column = choice(list(self.columnsDue))
                 self.columnsDue.discard(column)
                 self.aniColumns[animation] = column
@@ -527,13 +528,13 @@ class MatrixScene(QtWidgets.QGraphicsScene):
             spaces = line.count(' ')
             splitted = line.split()
             if spaces & 1 and spaces >= 1:
-                centerSpace = spaces / 2 + 1
+                centerSpace = old_div(spaces, 2) + 1
                 line = ' '.join(splitted[:centerSpace]) + '  ' + ' '.join(splitted[centerSpace:])
             elif spaces and not spaces & 1:
                 if spaces == 1:
                     line = '  '.join(splitted)
                 else:
-                    center = len(line) / 2
+                    center = old_div(len(line), 2)
                     wordPos = 1
                     while len(' '.join(splitted[:wordPos])) < center:
                         wordPos += 1
@@ -552,14 +553,14 @@ class MatrixScene(QtWidgets.QGraphicsScene):
 #        lines = text.split('\n')
         lines = [self.center(line) for line in text.splitlines()]
         maxWidth = max(len(l) for l in lines)
-        left = (self.columns - maxWidth) / 2
-        startLine = (self.rows - len(lines)) / 2
+        left = old_div((self.columns - maxWidth), 2)
+        startLine = old_div((self.rows - len(lines)), 2)
 #        print(self.columns, self.rows)
 #        if not self.rows & 1 and not len(lines) & 1:
 #            startLine -= 1
-        self.currentRowRange = range(startLine, startLine + len(lines))
-        self.currentColRange = range(left, left + maxWidth)
-        self.columnsDue = set(range(self.columns) if not limit else self.currentColRange)
+        self.currentRowRange = list(range(startLine, startLine + len(lines)))
+        self.currentColRange = list(range(left, left + maxWidth))
+        self.columnsDue = set(list(range(self.columns)) if not limit else self.currentColRange)
         self.currentText = {}
         self.visibleText = []
         for l, line in enumerate(lines, startLine):
@@ -636,7 +637,7 @@ class MatrixHasU(QtWidgets.QDialog):
         self.matrixView.setBackgroundBrush(QtGui.QBrush(QtGui.QColor(QtCore.Qt.black)))
 
         self.slides = [
-        _conv(u'Welcome to the mod matrix...'), 
+        _conv('Welcome to the mod matrix...'), 
         ('B1GGLESWORTH', True, 4000), 
         (_conv('Version\n' + __version__)), 
         (_conv('CREATED BY\nM4URIZIO BeRTI')), 
@@ -644,11 +645,11 @@ class MatrixHasU(QtWidgets.QDialog):
         (_conv('Contributors\n' + '\n'.join(contributors)), True), 
         (_conv('Testers\n' + '\n'.join(testers)), True), 
         (_conv('donors\n' + '\n'.join(donors)), True), 
-        (_conv(u'Kudos to\nThe people at Synth Cafe\nand all the users...'), False, 4000, 4000), 
-        (_conv(u'Ok. now go back to work_\nand do some fine patches...'), True, 2000, 8000), 
-        _conv(u'Seriously.\nWe are done here.'), 
-        (_conv(u'ok. Since you\'re doing nothing\nI would suggest to make a donation...'), False, 6000, 6000), 
-        (_conv(u'Ok. Have fun.\nI will leave you to this blank screen.\n\nBye'), True, 4000), 
+        (_conv('Kudos to\nThe people at Synth Cafe\nand all the users...'), False, 4000, 4000), 
+        (_conv('Ok. now go back to work_\nand do some fine patches...'), True, 2000, 8000), 
+        _conv('Seriously.\nWe are done here.'), 
+        (_conv('ok. Since you\'re doing nothing\nI would suggest to make a donation...'), False, 6000, 6000), 
+        (_conv('Ok. Have fun.\nI will leave you to this blank screen.\n\nBye'), True, 4000), 
         ]
         self.currentSlide = -1
 
@@ -683,7 +684,7 @@ class MatrixHasU(QtWidgets.QDialog):
 
     def boot(self):
         try:
-            text, interval = self.bootLines.next()
+            text, interval = next(self.bootLines)
             self.matrixScene.writeText(text)
             self.bootWaiter.setInterval(interval)
             self.bootWaiter.start()
@@ -700,7 +701,7 @@ class MatrixHasU(QtWidgets.QDialog):
                 self.lineTimer.setInterval(500)
             else:
                 data = self.slides[self.currentSlide]
-                if isinstance(data, (str, unicode)):
+                if isinstance(data, str):
                     self.matrixScene.restart(data)
                 else:
                     self.matrixScene.restart(*data)
@@ -715,7 +716,7 @@ class MatrixHasU(QtWidgets.QDialog):
             width = rect.width() * .8
             height = width / 2.40
             self.setFixedSize(width, height)
-            self.move(rect.center().x() - width / 2, rect.center().y() - height / 2)
+            self.move(rect.center().x() - old_div(width, 2), rect.center().y() - old_div(height, 2))
             self.matrixView.fitInView(self.matrixScene.viewRect, QtCore.Qt.KeepAspectRatio)
             self.boot()
 

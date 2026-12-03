@@ -1,20 +1,23 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 # *-* encoding: utf-8 *-*
 
 #from __future__ import print_function
+from bigglesworth.py3compat import old_div
 import os, sys
 from time import sleep
-from Queue import Queue
-from string import uppercase
+from queue import Queue
+from string import ascii_uppercase as uppercase
 from random import randrange
-sys.path.append(os.path.join(os.path.dirname(__file__), 'bigglesworth/editorWidgets'))
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+_editorWidgetsPath = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'editorWidgets')
+if _editorWidgetsPath not in sys.path:
+    sys.path.append(_editorWidgetsPath)
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets, QtSql
 QtCore.pyqtSlot = QtCore.Slot
 QtCore.pyqtSignal = QtCore.Signal
 QtCore.pyqtProperty = QtCore.Property
-from PyQt4.QtGui import QIdentityProxyModel as _QIdentityProxyModel
+from PyQt5.QtCore import QIdentityProxyModel as _QIdentityProxyModel
 QtCore.QIdentityProxyModel = _QIdentityProxyModel
 
 import bigglesworth.resources
@@ -76,10 +79,10 @@ class SessionWatcher(QtCore.QObject):
 
     def callback(self):
         self.pidFile.open(QtCore.QIODevice.ReadWrite|QtCore.QIODevice.Text)
-        if self.pidFile.read(100) != self.pid:
+        if bytes(self.pidFile.read(100)).decode(errors='ignore') != self.pid:
             self.activate.emit()
             self.pidFile.seek(0)
-            self.pidFile.write(self.pid)
+            self.pidFile.write(self.pid.encode())
         self.pidFile.close()
 
 
@@ -186,7 +189,7 @@ class Bigglesworth(QtWidgets.QApplication):
                 QtCore.QTimer.singleShot(0, self.quit)
                 return
         self.pidFile.open(QtCore.QIODevice.WriteOnly|QtCore.QIODevice.Text)
-        written = self.pidFile.write(self.pid)
+        written = self.pidFile.write(self.pid.encode())
         if written > 0:
             print('pidFile ok! ({})'.format(self.pidFile.fileName()))
             self.logger.append(LogInfo, 'PID file created', self.pidFile.fileName())
@@ -198,7 +201,7 @@ class Bigglesworth(QtWidgets.QApplication):
             print('Existing pid file found, waiting...')
             sleep(2)
             self.pidFile.open(QtCore.QIODevice.ReadOnly|QtCore.QIODevice.Text)
-            newPid = self.pidFile.read(100)
+            newPid = bytes(self.pidFile.read(100)).decode(errors='ignore')
             self.pidFile.close()
             if newPid != self.pid:
                 print('Bigglesworth is already running, quitting')
@@ -360,8 +363,8 @@ class Bigglesworth(QtWidgets.QApplication):
         self.settings.endGroup()
         if blofeldDetect or autoConnect:
             if blofeldDetect or autoConnectInput or autoConnectOutput:
-                for client, port_dict in self.graph.port_id_dict.items():
-                    for port in port_dict.values():
+                for client, port_dict in list(self.graph.port_id_dict.items()):
+                    for port in list(port_dict.values()):
                         #blofeld detect
                         if blofeldDetect:
                             if self.midiDevice.backend == MidiDevice.Alsa and \
@@ -380,7 +383,7 @@ class Bigglesworth(QtWidgets.QApplication):
                                         port.connect(self.input)
 
                         #other ports
-                        portName = u'{}:{}'.format(port.client.name, port.name)
+                        portName = '{}:{}'.format(port.client.name, port.name)
                         if port.is_input and portName in autoConnectOutput:
                             self.midiConnect(port, True, True)
                         if port.is_output and portName in autoConnectInput:
@@ -605,8 +608,8 @@ class Bigglesworth(QtWidgets.QApplication):
             ports[portName] = conn.src.addr
         for port in allow:
             block.discard(port)
-        self.blockForwardPorts = set(addr for name, addr in ports.items() if name in block)
-        self.allowForwardPorts = set(addr for name, addr in ports.items() if name in allow)
+        self.blockForwardPorts = set(addr for name, addr in list(ports.items()) if name in block)
+        self.allowForwardPorts = set(addr for name, addr in list(ports.items()) if name in allow)
         self.blofeldPorts = allow
 
     def allowPortForward(self, port):
@@ -663,7 +666,7 @@ class Bigglesworth(QtWidgets.QApplication):
             return
         autoConnectInput = set(self.settings.value('autoConnectInput', [], 'QStringList'))
         autoConnectOutput = set(self.settings.value('autoConnectOutput', [], 'QStringList'))
-        portName = u'{}:{}'.format(port.client.name, port.name)
+        portName = '{}:{}'.format(port.client.name, port.name)
         if port.is_input and portName in autoConnectOutput:
             self.output.connect(port)
         if port.is_output and portName in autoConnectInput:
@@ -747,7 +750,7 @@ class Bigglesworth(QtWidgets.QApplication):
 
     def midiConnect(self, port, direction, state):
         if direction:
-            print(u'midi {s}connect requested. "{src}" >> "{dst}", direction: "OUT"'.format(
+            print('midi {s}connect requested. "{src}" >> "{dst}", direction: "OUT"'.format(
                 s='' if state else 'dis', 
                 src=self.output, 
                 dst=port
@@ -757,7 +760,7 @@ class Bigglesworth(QtWidgets.QApplication):
             else:
                 self.output.disconnect(port)
         else:
-            print(u'midi {s}connect requested. "{src}" >> "{dst}", direction: "IN"'.format(
+            print('midi {s}connect requested. "{src}" >> "{dst}", direction: "IN"'.format(
                 s='' if state else 'dis', 
                 src=port, 
                 dst=self.input
@@ -873,7 +876,7 @@ class Bigglesworth(QtWidgets.QApplication):
     def processImport(self, dialog):
         dataDict = dialog.getSelectedSoundData()
         if dialog.mode & dialog.OpenSound:
-            index = dataDict.keys()[0]
+            index = list(dataDict.keys())[0]
             data = dataDict[index]
             if dialog.mode & dialog.LibraryImport:
                 if dialog.mode & dialog.NewImport:
@@ -969,7 +972,7 @@ class Bigglesworth(QtWidgets.QApplication):
                 if not multi and index >= 0:
                     model = self.database.openCollection(collection)
                     uid = model.index(index, 0).data()
-                    if not isinstance(uid, (str, unicode)):
+                    if not isinstance(uid, str):
                         uid = None
                     self.dumpTargetData['uid'] = uid
 #                    self.dumpTargetData['tot'] = 1
@@ -1020,7 +1023,7 @@ class Bigglesworth(QtWidgets.QApplication):
         collection = self.dumpTargetData.get('collection', None)
         index = self.dumpTargetData.get('collectionIndex', None)
         uid = self.dumpTargetData.get('uid', None)
-        if isinstance(uid, (str, unicode)):
+        if isinstance(uid, str):
             self.database.addRawSoundData(data, collection, index, uid)
         count = self.dumpTargetData.get('count', 0) + 1
         tot = self.dumpTargetData.get('tot', 1)
@@ -1101,7 +1104,7 @@ class Bigglesworth(QtWidgets.QApplication):
     def refreshCollections(self, uid):
         if not uid:
             return
-        for collection in self.database.collections.values():
+        for collection in list(self.database.collections.values()):
             collection.updated.emit()
 
     def getSoundIndexFromCommandLine(self, arguments):
@@ -1382,7 +1385,7 @@ class Bigglesworth(QtWidgets.QApplication):
 
     def showAbout(self):
         parent = self.getActionParent()
-        if randrange(100) / 33:
+        if old_div(randrange(100), 33):
             AboutDialog(parent).exec_()
         else:
             self.lastAboutEgg = not self.lastAboutEgg

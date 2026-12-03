@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 import sys
 from bisect import bisect_left
 
@@ -394,8 +395,8 @@ class MidiStatusBarWidget(QtWidgets.QFrame):
             return 0
         inPorts = outPorts = 0
 #        direction = int(direction == 'output')
-        for portDict in self.graph.port_id_dict.values():
-            for port in portDict.values():
+        for portDict in list(self.graph.port_id_dict.values()):
+            for port in list(portDict.values()):
                 if port.hidden or port.client in (self.midiDevice.input.client, self.midiDevice.output.client):
                     continue
                 elif port.is_input:
@@ -630,13 +631,13 @@ class MidiWidget(QtWidgets.QFrame):
         self.direction = direction
         if direction:
             self.ledWidget = LedOutWidget()
-            self.baseText = u'''
+            self.baseText = '''
                 {count} output connection{plur}{conns}
                 Program receive <b>{prog}</b><br/>
                 Control receive <b>{ctrl}</b>'''
         else:
             self.ledWidget = LedInWidget()
-            self.baseText = u'''
+            self.baseText = '''
                 {count} input connection{plur}{conns}
                 Program send <b>{prog}</b><br/>
                 Control send <b>{ctrl}</b>'''
@@ -780,7 +781,7 @@ class Waiter(QtWidgets.QWidget):
 
     def resizeEvent(self, event):
         size = min(self.width(), self.height()) - 1
-        self.timerRect = QtCore.QRect((self.width() - size) * .5, (self.height() - size) * .5, size, size)
+        self.timerRect = QtCore.QRect(int((self.width() - size) * .5), int((self.height() - size) * .5), size, size)
         self.pen.setWidth(size * .1)
 
 
@@ -834,11 +835,11 @@ class ExpandButton(QtWidgets.QPushButton):
         qp = QtGui.QPainter(self)
         qp.setPen(self.pen)
         width = self.width()
-        count = width / 64
-        ratio = width / count
+        count = old_div(width, 64)
+        ratio = old_div(width, count)
         left = int(width - ratio * count + ratio * .5) + .5
         ratio = int(ratio)
-        qp.translate(left, self.height() / 2 - .5)
+        qp.translate(left, old_div(self.height(), 2) - .5)
         for i in range(count):
             qp.drawPath(self.arrowPath)
             qp.translate(ratio, 0)

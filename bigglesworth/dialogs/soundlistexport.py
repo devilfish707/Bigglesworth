@@ -1,4 +1,5 @@
-from string import uppercase
+from bigglesworth.py3compat import old_div
+from string import ascii_uppercase as uppercase
 from collections import OrderedDict
 import json
 from Qt import QtCore, QtGui, QtWidgets, QtPrintSupport
@@ -40,8 +41,8 @@ class PageMarginsWidget(QtWidgets.QWidget):
 
         realWidth = self.rect().width() - 1 - self.padding
         realHeight = self.rect().height() - 1 - self.padding
-        xRatio = realWidth / self.pageWidth
-        yRatio = realHeight / self.pageHeight
+        xRatio = old_div(realWidth, self.pageWidth)
+        yRatio = old_div(realHeight, self.pageHeight)
         ratio = min(xRatio, yRatio)
         pageRect = QtCore.QRectF(0, 0, self.pageWidth * ratio, self.pageHeight * ratio)
         pageRect.moveCenter(self.rect().center())
@@ -66,7 +67,7 @@ class PageMarginsWidget(QtWidgets.QWidget):
         qp.drawLine(textRect.center().x() - 10 * ratio, textRect.top(), textRect.center().x() + 10 * ratio, textRect.top())
         qp.translate(0, textRect.top() + textPadding)
         lines = 40
-        lineRatio = (textRect.height() - textPadding * 2) / lines
+        lineRatio = old_div((textRect.height() - textPadding * 2), lines)
         for line in range(lines):
             qp.drawLine(textRect.left(), 0, textRect.right(), 0)
             qp.translate(0, lineRatio)
@@ -729,7 +730,7 @@ class PreviewPanel(QtWidgets.QWidget):
         layout.addWidget(self.multiBtn)
 
         self.nextBtn = QtWidgets.QPushButton(QtGui.QIcon.fromTheme('go-next'), '', self)
-        self.nextBtn.clicked.connect(self.next)
+        self.nextBtn.clicked.connect(self.__next__)
         self.nextBtn.setToolTip('Go to next page')
         layout.addWidget(self.nextBtn, 0, 4, 2, 1)
 
@@ -877,7 +878,7 @@ class BaseOrderDialog(QtWidgets.QDialog):
         for row in reversed(rows):
             taken[row] = self.model.takeRow(row)[0]
         new = QtCore.QItemSelection()
-        for row, item in reversed(taken.items()):
+        for row, item in reversed(list(taken.items())):
             self.model.insertRow(row - 1, item)
             index = self.model.indexFromItem(item)
             new.select(index, index)
@@ -891,7 +892,7 @@ class BaseOrderDialog(QtWidgets.QDialog):
         for row in reversed(rows):
             taken[row] = self.model.takeRow(row)[0]
         new = QtCore.QItemSelection()
-        for row, item in reversed(taken.items()):
+        for row, item in reversed(list(taken.items())):
             self.model.insertRow(row + 1, item)
             index = self.model.indexFromItem(item)
             new.select(index, index)
@@ -905,7 +906,7 @@ class BaseOrderDialog(QtWidgets.QDialog):
         for row in reversed(rows):
             taken[row] = self.model.takeRow(row)[0]
         new = QtCore.QItemSelection()
-        for row, item in reversed(taken.items()):
+        for row, item in reversed(list(taken.items())):
             self.model.insertRow(self.model.rowCount(), item)
             index = self.model.indexFromItem(item)
             new.select(index, index)
@@ -949,9 +950,11 @@ class SoundListExport(QtWidgets.QDialog):
 
     alphaLabels = list(uppercase) + ['0..9..']
 
+    #(in Qt5 the PageSize enum is inherited from QPagedPaintDevice, and sip adds class
+    #attributes lazily, so __dict__ cannot be used)
     paperSizes = OrderedDict(
-        sorted((size, label) for label, size in QtPrintSupport.QPrinter.__dict__.items() 
-            if isinstance(size, QtPrintSupport.QPrinter.PageSize)))
+        sorted((getattr(QtPrintSupport.QPrinter, label), label) for label in dir(QtPrintSupport.QPrinter) 
+            if isinstance(getattr(QtPrintSupport.QPrinter, label), QtPrintSupport.QPrinter.PageSize)))
 
     def __init__(self, parent, collection=None):
         QtWidgets.QDialog.__init__(self, parent)
@@ -1323,7 +1326,7 @@ class SoundListExport(QtWidgets.QDialog):
 
         includeEmpty = self.emptySlotsChk.isChecked()
         self.currentLayout.clear()
-        for bank, items in base.items():
+        for bank, items in list(base.items()):
             if not self.bankChecks[bank].isChecked():
                 continue
             bankList = self.currentLayout.setdefault(bank, [])
@@ -1343,7 +1346,7 @@ class SoundListExport(QtWidgets.QDialog):
             self.cache[self.collection] = {}
         if not base:
             base = OrderedDict((i, []) for i in range(len(self.alphaLabels)))
-            last = base.values()[-1]
+            last = list(base.values())[-1]
             for prog in range(1024):
                 index = self.model.index(prog, NameColumn)
                 if index.flags() & QtCore.Qt.ItemIsEnabled:
@@ -1356,7 +1359,7 @@ class SoundListExport(QtWidgets.QDialog):
             self.cache[self.collection][self.Alpha] = base
 
         self.currentLayout.clear()
-        for alpha, items in base.items():
+        for alpha, items in list(base.items()):
             alphaList = self.currentLayout.setdefault(alpha, [])
             for bank, prog, name in items:
                 if self.bankChecks[bank].isChecked():
@@ -1384,7 +1387,7 @@ class SoundListExport(QtWidgets.QDialog):
             self.cache[self.collection][self.Cat] = base
 
         self.currentLayout.clear()
-        for cat, items in base.items():
+        for cat, items in list(base.items()):
             catList = self.currentLayout.setdefault(cat, [])
             for bank, prog, name in items:
                 if self.bankChecks[bank].isChecked():
@@ -1403,7 +1406,7 @@ class SoundListExport(QtWidgets.QDialog):
             self.cache[self.collection] = {}
         if not base:
             base = OrderedDict((i, []) for i in range(len(self.tagLabels)))
-            last = base.values()[-1]
+            last = list(base.values())[-1]
             for prog in range(1024):
                 index = self.model.index(prog, NameColumn)
                 if index.flags() & QtCore.Qt.ItemIsEnabled:
@@ -1420,7 +1423,7 @@ class SoundListExport(QtWidgets.QDialog):
             self.cache[self.collection][self.Tags] = base
 
         self.currentLayout.clear()
-        for tag, items in base.items():
+        for tag, items in list(base.items()):
             tagList = self.currentLayout.setdefault(tag, [])
             for bank, prog, name in items:
                 if self.bankChecks[bank].isChecked():
@@ -1492,7 +1495,7 @@ class SoundListExport(QtWidgets.QDialog):
 
         if self.orientationCombo.currentIndex():
             #vertical
-            for key, items in self.currentLayout.items():
+            for key, items in list(self.currentLayout.items()):
                 keyTxt = keys[key]
                 if center:
                     content += keyTxt.center(totWidth, ' ')
@@ -1527,7 +1530,7 @@ class SoundListExport(QtWidgets.QDialog):
                 content += '\n'.join(rows) + '\n' * (sectionSpacing + 1)
         else:
             #horizontal
-            for key, items in self.currentLayout.items():
+            for key, items in list(self.currentLayout.items()):
                 keyTxt = keys[key]
                 if center:
                     content += keyTxt.center(totWidth, ' ')
@@ -1588,7 +1591,7 @@ class SoundListExport(QtWidgets.QDialog):
         self.pdfLayout = []
         if self.orientationCombo.currentIndex():
             #vertical
-            for key, items in self.currentLayout.items():
+            for key, items in list(self.currentLayout.items()):
                 maxRows, rest = divmod(len(items), columns)
                 if rest:
                     maxRows += 1
@@ -1612,7 +1615,7 @@ class SoundListExport(QtWidgets.QDialog):
                 self.pdfLayout.append((keyTxt, lines))
         else:
             #horizontal
-            for key, items in self.currentLayout.items():
+            for key, items in list(self.currentLayout.items()):
                 lines = []
                 col = 0
                 currentLine = []
@@ -1667,7 +1670,7 @@ class SoundListExport(QtWidgets.QDialog):
         self.paperCombo.clear()
         #TODO: maybe just disable not accepted sizes, instead of rebuilding?
         if self.currentPrinter == self.pdfPrinter:
-            paperSizes = self.paperSizes.items()
+            paperSizes = list(self.paperSizes.items())
         else:
             printerInfo = self.printerCombo.itemData(index, PrinterInfoRole)
             paperSizes = self.getPaperSizes(printerInfo.supportedPaperSizes())
@@ -1712,7 +1715,7 @@ class SoundListExport(QtWidgets.QDialog):
                 fromStart = False
                 altDelta = (len(lines) - remaining) % 2
             qp.save()
-            maxLines = min(int((height - vPos) / lineSpacing) + 1, remaining)
+            maxLines = min(int(old_div((height - vPos), lineSpacing)) + 1, remaining)
             maxHeight = maxLines * lineSpacing
             if justify:
                 right = width
@@ -1774,7 +1777,7 @@ class SoundListExport(QtWidgets.QDialog):
         baseHeight = baseMetrics.height()
         baseColor = self.textColorBtn.color
 
-        pointRatio = baseHeight / baseFont.pointSizeF()
+        pointRatio = old_div(baseHeight, baseFont.pointSizeF())
 
         left, top, right, bottom = printer.getPageMargins(printer.DevicePixel)
         fullPage = qp.viewport().adjusted(left, top, -right, -bottom)
@@ -1810,7 +1813,7 @@ class SoundListExport(QtWidgets.QDialog):
         indexMargin = '  '
         if self.justifyChk.isChecked():
             justify = True
-            hSpacing = width / columns
+            hSpacing = old_div(width, columns)
         else:
             justify = False
             maxLetter = max(baseMetrics.width(l) for l in chr2ord)
@@ -1845,12 +1848,12 @@ class SoundListExport(QtWidgets.QDialog):
                 if headerFrame.frameBrush:
                     qp.setBrush(headerFrame.frameBrush)
                 if headerFrame.extended:
-                    frameRect = QtCore.QRect(0, 0, width, headerHeight)
+                    frameRect = QtCore.QRect(0, 0, int(width), int(headerHeight))
                 else:
                     headerWidth = headerMetrics.width(section)
-                    frameRect = QtCore.QRect((width - headerWidth) / 2, 0, headerWidth, headerHeight)
+                    frameRect = QtCore.QRect(int(old_div((width - headerWidth), 2)), 0, int(headerWidth), int(headerHeight))
 
-                frameRect.adjust(*map(lambda m: m * pointRatio, headerFrame.margins))
+                frameRect.adjust(*[m * pointRatio for m in headerFrame.margins])
 
                 if headerAlignment & QtCore.Qt.AlignLeft:
                     headerRect.setLeft(headerFrame.leftMargin * pointRatio)

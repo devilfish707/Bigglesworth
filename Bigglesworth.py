@@ -1,9 +1,12 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
 import sys, os
-#sys.path.append(os.path.join(os.path.dirname(__file__), 'bigglesworth/editorWidgets'))
-sys.path.append('./bigglesworth/editorWidgets')
+#custom widgets are imported as top level modules (also by the .ui files)
+_basePath = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.join(_basePath, 'bigglesworth', 'editorWidgets'))
+if sys.version_info < (3, 8):
+    sys.exit('Bigglesworth requires Python 3.8 or newer')
 #print(sys.path)
 
 import argparse
@@ -56,9 +59,5 @@ else:
 import bigglesworth
 
 if __name__ == '__main__':
-    try:
-        app = bigglesworth.Bigglesworth(parser, sys.argv)
-#    except:
-#        rollbar.report_exc_info()
-    finally:
-        sys.exit(app.exec_())
+    app = bigglesworth.Bigglesworth(parser, sys.argv)
+    sys.exit(app.exec_())

@@ -1,5 +1,6 @@
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 from unidecode import unidecode
 
 from Qt import QtCore, QtGui, QtWidgets
@@ -7,10 +8,10 @@ from Qt import QtCore, QtGui, QtWidgets
 try:
     from bigglesworth.const import ord2chr
 except:
-    ord2chr = {c:unichr(c) for c in range(32, 127)}
+    ord2chr = {c:chr(c) for c in range(32, 127)}
 
 def getASCII(char):
-    if 32 <= ord(char) <= 126 or char == u'°':
+    if 32 <= ord(char) <= 126 or char == '°':
         return char
 #    print('wtf? "{}"'.format(unidecode(char)))
     return unidecode(char)
@@ -18,7 +19,7 @@ def getASCII(char):
 class NameEdit(QtWidgets.QLineEdit):
     subcharPen = QtGui.QPen(QtCore.Qt.lightGray, 1)
     escapePressed = QtCore.pyqtSignal()
-    TYPE, BACKSPACE, DELETE, CUT, PASTE = range(5)
+    TYPE, BACKSPACE, DELETE, CUT, PASTE = list(range(5))
     
     class UndoCommand(QtWidgets.QUndoCommand):
         def __init__(self, parent, mode, newText, oldText, oldCursorPosition, newCursorPosition, oldSelectionRange):
@@ -310,7 +311,7 @@ class NameEdit(QtWidgets.QLineEdit):
         y = textRect.y()
         height = textRect.height()
         fontMetrics = self.fontMetrics()
-        lineY = textRect.y() + textRect.height() - fontMetrics.descent() / 2
+        lineY = textRect.y() + textRect.height() - old_div(fontMetrics.descent(), 2)
         qp.translate(textRect.x(), 0)
         fontPen = qp.pen()
         hasFocus = self.hasFocus()

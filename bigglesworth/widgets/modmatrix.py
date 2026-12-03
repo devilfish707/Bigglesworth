@@ -1,5 +1,6 @@
+from bigglesworth.py3compat import old_div
 import os
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from threading import Lock
 from random import randrange
@@ -40,18 +41,18 @@ modDest = ('Pitch', 'O1 Pitch', 'O1 FM', 'O1 PW/Wave', 'O2 Pitch', 'O2 FM', 'O2 
     'E4 Attack', 'E4 Decay', 'E4 Sustain', 'E4 Release', 'M1 Amount', 'M2 Amount', 'M3 Amount', 'M4 Amount')
 
 modSourceGroups = {
-    'Keyboard': range(10, 20), 
+    'Keyboard': list(range(10, 20)), 
     'Envelopes': (6, 7, 8, 9), 
-    'Other': range(1, 6) + range(20, 31)
+    'Other': list(range(1, 6)) + list(range(20, 31))
     }
 
 modDestGroups = {
-    'OSC': range(1, 10), 
-    'Mixer': range(10, 20), 
-    'Filters': range(20, 30), 
-    'LFO': range(31, 34), 
-    'Envelopes': range(34, 50), 
-    'Modifiers': range(50, 54)
+    'OSC': list(range(1, 10)), 
+    'Mixer': list(range(10, 20)), 
+    'Filters': list(range(20, 30)), 
+    'LFO': list(range(31, 34)), 
+    'Envelopes': list(range(34, 50)), 
+    'Modifiers': list(range(50, 54))
     }
 
 modColors = [
@@ -1022,7 +1023,7 @@ class Modulation(QtWidgets.QGraphicsObject):
             pass
         srcMenu = QtWidgets.QMenu('Set source')
         sDict = {k:srcMenu.addMenu(k) for k in sorted(modSourceGroups)}
-        for grp, items in modSourceGroups.items():
+        for grp, items in list(modSourceGroups.items()):
             subMenu = sDict[grp]
             for srcId in items:
                 name = modSource[srcId]
@@ -1035,7 +1036,7 @@ class Modulation(QtWidgets.QGraphicsObject):
 
         destMenu = QtWidgets.QMenu('Set destination')
         dDict = {k:destMenu.addMenu(k) for k in sorted(modDestGroups)}
-        for grp, items in modDestGroups.items():
+        for grp, items in list(modDestGroups.items()):
             subMenu = dDict[grp]
             for destId in items:
                 name = modDest[destId]
@@ -1112,8 +1113,8 @@ class Modulation(QtWidgets.QGraphicsObject):
                     self.referenceX = .5
                     pos = self.vector.pointAt(.5)
             else:
-                self.referenceH = referenceH / self.vector.length() * 2
-                self.referenceX = referenceX / self.vector.length()
+                self.referenceH = old_div(referenceH, self.vector.length()) * 2
+                self.referenceX = old_div(referenceX, self.vector.length())
             self.mixer.setPos(pos)
             self.refLine.translate(pos - pre)
             self.pathItem.setFullPath()
@@ -1361,14 +1362,14 @@ class Connector(QtWidgets.QGraphicsWidget):
 
     def hoverEnterEvent(self, event):
         if self.scene().opacityState:
-            for mod in self.scene().modulations.values():
+            for mod in list(self.scene().modulations.values()):
                 if mod and self in (mod.source, mod.target):
 #            for mod in self.modulations:
                     mod.checkOpacity(True)
 
     def hoverLeaveEvent(self, event):
         if self.scene().opacityState:
-            for mod in self.scene().modulations.values():
+            for mod in list(self.scene().modulations.values()):
                 if mod and self in (mod.source, mod.target):
                     mod.checkOpacity(False if not mod.isUnderMouse() else True)
 #            for mod in self.modulations:
@@ -1424,7 +1425,7 @@ class BaseContainer(QtWidgets.QGraphicsWidget):
         pos = self.reference.mapTo(self.reference.window(), self.reference.rect().topLeft())
         self.referenceRect = QtCore.QRectF(pos, QtCore.QSizeF(self.reference.rect().size()))
         self.setGeometry(self.referenceRect)
-        for conn, ref in self.connRef.items():
+        for conn, ref in list(self.connRef.items()):
             if isinstance(ref, QtWidgets.QWidget):
                 conn.setCenterPos(ref)
 
@@ -1608,7 +1609,7 @@ class ModMatrixScene(QtWidgets.QGraphicsScene):
     def setOpacityState(self, state):
         self.opacityState = state
         self.panel.panel.focusBtn.setChecked(state)
-        for mod in self.modulations.values():
+        for mod in list(self.modulations.values()):
             if mod:
                 mod.checkOpacity(not state)
 
@@ -1621,7 +1622,7 @@ class ModMatrixScene(QtWidgets.QGraphicsScene):
             self.animationTimer.stop()
             return
         self.modLock.acquire()
-        for id, mod in self.modulations.items():
+        for id, mod in list(self.modulations.items()):
             if not mod:
                 continue
             self.connPen.setColor(modColors[id])
@@ -1638,7 +1639,7 @@ class ModMatrixScene(QtWidgets.QGraphicsScene):
         self.highlighted = modId
 
     def removeAll(self):
-        for modId, mod in self.modulations.items():
+        for modId, mod in list(self.modulations.items()):
             if mod:
                 self.removeMod(modId)
 
@@ -1653,7 +1654,7 @@ class ModMatrixScene(QtWidgets.QGraphicsScene):
 
     def randomizeMods(self, modList=None):
         if modList is None:
-            modList = range(16)
+            modList = list(range(16))
         for modId in modList:
             modulation = self.modulations[modId]
             sourceId = randrange(1, len(modSource))
@@ -1820,7 +1821,7 @@ class ModMatrixScene(QtWidgets.QGraphicsScene):
         if mixList and modList and mixList[0] != modList[0].topLevelItem():
             mixList[0].topLevelItem().setZValue(modList[0].topLevelItem().zValue() + .1)
         if not self.opacityState and connector and not mixList:
-            for m in self.modulations.values():
+            for m in list(self.modulations.values()):
                 if m and m not in modList:
                     if (connector.direction and m.source == connector) or \
                         (not connector.direction and m.target == connector):
@@ -1849,7 +1850,7 @@ class ModMatrixScene(QtWidgets.QGraphicsScene):
         stream.writeString(connector.parentItem().name)
         stream.writeString(connector.name)
         mime.setData('bigglesworth/matrixdrag', byteArray)
-        connList = self.sources.values() if connector.direction == Out else self.destinations.values()
+        connList = list(self.sources.values()) if connector.direction == Out else list(self.destinations.values())
         for conn in connList:
             if conn == connector:
                 continue
@@ -1918,7 +1919,7 @@ class ModMatrixScene(QtWidgets.QGraphicsScene):
             modulation.pathItem.setPen(self.connPen)
 
     def resetPositions(self):
-        for container in self.containers.values():
+        for container in list(self.containers.values()):
             container.setRefGeometry()
 
     def helpEvent(self, event):
@@ -1948,7 +1949,7 @@ class ModMatrixScene(QtWidgets.QGraphicsScene):
                 QtWidgets.QGraphicsScene.contextMenuEvent(self, event)
                 return
         menu = QtWidgets.QMenu()
-        existingMods = list(modId for modId, mod in self.modulations.items() if mod)
+        existingMods = list(modId for modId, mod in list(self.modulations.items()) if mod)
         modCount = len(existingMods)
         if existingMods and modCount < 16:
             if modCount == 1:
@@ -2252,7 +2253,7 @@ class ModMatrixView(QtWidgets.QGraphicsView):
 
 if __name__ == '__main__':
     import sys
-    from PyQt4 import uic
+    from PyQt5 import uic
     sys.path.append(os.path.expanduser('~/data/code/blofeld/'))
     from bigglesworth.parameters import Parameters
 

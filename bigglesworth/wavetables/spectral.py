@@ -1,5 +1,6 @@
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 import sys
 from copy import deepcopy
 import numpy as np
@@ -46,8 +47,8 @@ class RangeLabel(QtWidgets.QLabel):
 
     def resizeEvent(self, event):
         vMargin = self.frameWidth()
-        margin = vMargin / 2
-        rect = self.rect().adjusted(margin, vMargin, - margin, -self.height() / 2 - margin)
+        margin = old_div(vMargin, 2)
+        rect = self.rect().adjusted(margin, vMargin, - margin, old_div(-self.height(), 2) - margin)
         self.rectSize = min(rect.height(), rect.width())
         self.rectCenter = rect.center()
 
@@ -56,7 +57,7 @@ class RangeLabel(QtWidgets.QLabel):
         qp = QtGui.QPainter(self)
         qp.setRenderHints(qp.Antialiasing)
         qp.setPen(self.pen)
-        qp.translate(self.rectCenter + QtCore.QPoint(.5, .5))
+        qp.translate(self.rectCenter + QtCore.QPoint(int(.5), int(.5)))
         qp.drawPath(self.path)
 
 
@@ -382,7 +383,7 @@ class NodeItem(QtWidgets.QGraphicsItem):
                     else:
                         value.setY(y)
                 if self.envSnap:
-                    for item in self.scene().paths.values():
+                    for item in list(self.scene().paths.values()):
                         if item != self.path and item.near(value):
                             value.setY(item.yAtX(value.x()))
         elif change == self.ItemPositionHasChanged:
@@ -594,7 +595,7 @@ class EnvelopePath(QtWidgets.QGraphicsPathItem):
             return
         if insertIndex <= max(self.curves):
             moved = set()
-            for index in reversed(self.curves.keys()):
+            for index in reversed(list(self.curves.keys())):
                 if index <= insertIndex:
                     break
                 moved.add(index)
@@ -742,7 +743,7 @@ class EnvelopePath(QtWidgets.QGraphicsPathItem):
             else:
                 curve = self.curves.get(i)
                 diff = y - prevY
-                ratio = (pos - prevX) / (x - prevX)
+                ratio = old_div((pos - prevX), (x - prevX))
                 if not curve:
                     return -(prevY + diff * ratio)
                 return -(prevY + diff * getCurveFunc(curve)(ratio))
@@ -802,7 +803,7 @@ class ToolTipItem(QtWidgets.QGraphicsItem):
         else:
             if self.scene().waveSnap:
                 self.posText = 'Value: {:.02f}%\nWave: {}'.format(max(0, -item.y() * 100), 
-                    int(round(self.scene().start + item.x() / self.scene().waveRatio)) + 1)
+                    int(round(self.scene().start + old_div(item.x(), self.scene().waveRatio))) + 1)
             else:
                 self.posText = 'Value: {:.02f}%\nPos.: {}%'.format(max(0, -item.y()) * 100, int(item.x() * 100))
             self.fullRect.setWidth(self.fontMetrics.boundingRect(self.fullRect, QtCore.Qt.AlignJustify, self.posText).width() + self.margin)
@@ -915,7 +916,7 @@ class EnvelopeScene(QtWidgets.QGraphicsScene):
 
     @property
     def sortedSliders(self):
-        return sorted(self.envelopes.keys(), key=lambda s: (abs(s.fract & 127), -(s.fract & 127)))
+        return sorted(list(self.envelopes.keys()), key=lambda s: (abs(s.fract & 127), -(s.fract & 127)))
 
     def setCurrent(self, envelope):
         self.currentEnvelope = envelope
@@ -971,7 +972,7 @@ class EnvelopeScene(QtWidgets.QGraphicsScene):
     def updateValues(self, pos, ignore=None, update=True):
         self.playHead.setX(pos)
         values = np.copy(self.silentWave)
-        for slider, envelope in self.envelopes.items():
+        for slider, envelope in list(self.envelopes.items()):
             prevX = prevY = 0
             if not pos:
                 value = envelope[0]
@@ -993,7 +994,7 @@ class EnvelopeScene(QtWidgets.QGraphicsScene):
                     else:
                         y = envelope[x]
                         diff = y - prevY
-                        ratio = (pos - prevX) / (x - prevX)
+                        ratio = old_div((pos - prevX), (x - prevX))
                         curve = envelope.curves.get(i)
                         if not curve:
                             value = prevY + diff * ratio
@@ -1027,7 +1028,7 @@ class EnvelopeScene(QtWidgets.QGraphicsScene):
             yield x, self.envelopes[slider][x]
 
     def updatePaths(self):
-        existing = [i for i in self.items() if isinstance(i, EnvelopePath)]
+        existing = [i for i in list(self.items()) if isinstance(i, EnvelopePath)]
         for slider in self.sortedSliders:
             pathItem = self.paths.get(slider)
             if not pathItem:
@@ -1122,7 +1123,7 @@ class PreviewScene(QtWidgets.QGraphicsScene):
         self.previewTimer.start()
 
     def paintPreview(self):
-        for sample, value in zip(range(64), self.currentValues):
+        for sample, value in zip(list(range(64)), self.currentValues):
             self.currentPreviewPath.setElementPositionAt(sample, sample, -value)
         self.pathItem.setPath(self.currentPreviewPath)
 
@@ -1250,7 +1251,7 @@ class SpecTransformDialog(QtWidgets.QDialog):
 
         self.transformData = transform.data['harmonics']
         self.originalData = deepcopy(self.transformData)
-        for h, data in self.transformData.items():
+        for h, data in list(self.transformData.items()):
             self.addEnvelope(h, *data)
 
         self.updatePaths()
@@ -1277,7 +1278,7 @@ class SpecTransformDialog(QtWidgets.QDialog):
 #        return sorted(self.envelopes.keys(), key=lambda s: (abs(s.fract), -s.fract))
 #        return sorted(self.envelopes.keys(), key=lambda s: (abs(s.fract) & 127, abs(s.fract) >> 7))
         #changed. sorting by harmonic, ignoring sign or wave
-        return sorted(self.envelopes.keys(), key=lambda s: abs(s.fract) & 127)
+        return sorted(list(self.envelopes.keys()), key=lambda s: abs(s.fract) & 127)
 
     def movePlayHead(self, value):
         x = float(value - self.start) / (self.end - self.start)
@@ -1294,7 +1295,7 @@ class SpecTransformDialog(QtWidgets.QDialog):
         self.progressSlider.blockSignals(False)
 
     def setCurrentEnvelope(self, btn):
-        for slider, path in self.paths.items():
+        for slider, path in list(self.paths.items()):
             if slider.selector == btn:
                 path.setSelectable(True)
                 path.setZValue(10)
@@ -1466,7 +1467,7 @@ class SpecTransformDialog(QtWidgets.QDialog):
         self.previewView.fitInView(self.previewScene.sceneRect())
 
     def getData(self):
-        return {slider.fract: (list(envelope.nodes), envelope.curves)[:2 if envelope.curves else 1] for slider, envelope in self.envelopes.items()}
+        return {slider.fract: (list(envelope.nodes), envelope.curves)[:2 if envelope.curves else 1] for slider, envelope in list(self.envelopes.items())}
 
     def reject(self):
         if (self.originalData != self.getData() or self.transform.appliesToNext != self.applyToNextChk.isChecked()) and \

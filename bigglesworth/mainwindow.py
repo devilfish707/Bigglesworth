@@ -1,4 +1,4 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 # *-* encoding: utf-8 *-*
 
 from random import randrange
@@ -307,7 +307,7 @@ class MainWindow(QtWidgets.QMainWindow):
             action = self.openCollectionMenu.addAction(icon, collection)
             action.triggered.connect(lambda state, collection=collection: self.openCollection(collection, self.leftTabWidget))
             self.collections[collection] = action
-        for collection, action in self.collections.items():
+        for collection, action in list(self.collections.items()):
             if collection not in exists:
                 self.openCollectionMenu.removeAction(action)
                 self.collections.pop(collection)
@@ -377,7 +377,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     collWidget.filterTagsEdit.setTags([])
                     collWidget.collectionView.viewport().update()
         if tagsView.changed:
-            for collection in self.database.collections.values():
+            for collection in list(self.database.collections.values()):
                 collection.updated.emit()
 
     def deleteTag(self, tag):
@@ -398,7 +398,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     collWidget = tabwidget.widget(tab)
                     collWidget.filterTagsEdit.setTags([])
                     collWidget.collectionView.viewport().update()
-            for collection in self.database.collections.values():
+            for collection in list(self.database.collections.values()):
                 collection.updated.emit()
 
     def openCollection(self, collection='', dest=None, index=-1):

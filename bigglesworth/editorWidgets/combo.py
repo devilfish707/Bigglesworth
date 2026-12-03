@@ -302,7 +302,7 @@ if __name__ == '__main__':
     layout = QtWidgets.QHBoxLayout()
     win.setLayout(layout)
     combo1 = Combo(label='Combo test', labelPos=QtCore.Qt.LeftEdge, valueList=valueList)
-    combo1.setDisabledItems(range(8))
+    combo1.setDisabledItems(list(range(8)))
     combo1.show()
     layout.addWidget(combo1)
     combo2 = Combo(label='Combo test', labelPos=QtCore.Qt.LeftEdge, valueList=valueList)

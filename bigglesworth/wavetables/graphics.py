@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 from itertools import chain
 from copy import deepcopy
 from collections import namedtuple, deque
@@ -471,7 +472,7 @@ class SampleItem(QtWidgets.QGraphicsWidget):
         self.keyFrames.setValue(self.index, sample, value)
 
     def setWaveValue(self, sample, value):
-        self.previewPath.setElementPositionAt(sample, sample, -value/32768)
+        self.previewPath.setElementPositionAt(sample, sample, old_div(-value, 32768))
         self.wavePath.setElementPositionAt(sample, self.wavePath.elementAt(sample).x, pow20 - value)
         self.changed.emit()
 
@@ -480,7 +481,7 @@ class SampleItem(QtWidgets.QGraphicsWidget):
 
     def setWaveValues(self, data):
         for sample, value in data:
-            self.previewPath.setElementPositionAt(sample, sample, -value/32768)
+            self.previewPath.setElementPositionAt(sample, sample, old_div(-value, 32768))
             self.wavePath.setElementPositionAt(sample, self.wavePath.elementAt(sample).x, pow20 - value)
         self.changed.emit()
 
@@ -577,13 +578,13 @@ class SampleItem(QtWidgets.QGraphicsWidget):
         else:
             text = 'START'
         qp.drawText(indexRect, QtCore.Qt.AlignCenter, text)
-        hRatio = (rect.width() - 2) / self.previewPath.boundingRect().width()
-        vRatio = (sampleRect.height() - 2) / self.previewPathMaxHeight
+        hRatio = old_div((rect.width() - 2), self.previewPath.boundingRect().width())
+        vRatio = old_div((sampleRect.height() - 2), self.previewPathMaxHeight)
         qp.translate(1, sampleRect.center().y())
         qp.scale(hRatio, vRatio)
         qp.save()
         try:
-            qp.translate(rect.left() / hRatio, 0)
+            qp.translate(old_div(rect.left(), hRatio), 0)
         except:
             pass
         qp.setPen(self.wavePen)
@@ -616,7 +617,7 @@ class WaveTransformItem(QtWidgets.QGraphicsWidget):
     invalidPen = QtGui.QColor(QtCore.Qt.red)
     invalidBrush = QtGui.QColor(96, 0, 0)
 
-    Const, CurveMorph, TransMorph, SpecMorph = range(4)
+    Const, CurveMorph, TransMorph, SpecMorph = list(range(4))
 
     modeNames = {
         Const: 'Constant', 
@@ -726,7 +727,7 @@ class WaveTransformItem(QtWidgets.QGraphicsWidget):
         elif self.mode == self.TransMorph and not self.translate:
             return True
         elif self.mode == self.SpecMorph:
-            for data in self.harmonics.values():
+            for data in list(self.harmonics.values()):
                 for pos, value in data[0]:
                     if value > 0:
                         return False
@@ -902,7 +903,7 @@ class WaveTransformItem(QtWidgets.QGraphicsWidget):
     def prevIsChanged(self):
         if not self.isValid() or self.isContiguous() or self.mode != self.SpecMorph:
             return False
-        for harmonic, data in self.harmonics.items():
+        for harmonic, data in list(self.harmonics.items()):
             #read the x, y values of the first node
             x, y = data[0][0]
             if x == 0 and y:
@@ -912,7 +913,7 @@ class WaveTransformItem(QtWidgets.QGraphicsWidget):
     def nextIsChanged(self):
         if not self.isValid() or self.isContiguous() or self.mode != self.SpecMorph or not self.appliesToNext:
             return False
-        for harmonic, data in self.harmonics.items():
+        for harmonic, data in list(self.harmonics.items()):
             #read the last node of every harmonic node array (remember the format: {harmonic: [(node, value), ...], curves, ...}
             lastNode = data[0][-1]
             if lastNode[1]:
@@ -929,7 +930,7 @@ class WaveTransformItem(QtWidgets.QGraphicsWidget):
         else:
             values = self.prevItem.values[:]
         if self.prevIsChanged():
-            for harmonic, data in self.harmonics.items():
+            for harmonic, data in list(self.harmonics.items()):
                 x, y = data[0][0]
                 if x:
                     continue
@@ -950,7 +951,7 @@ class WaveTransformItem(QtWidgets.QGraphicsWidget):
         else:
             values = self.nextItem.values[:]
         if self.nextIsChanged():
-            for harmonic, data in self.harmonics.items():
+            for harmonic, data in list(self.harmonics.items()):
                 x, y = data[0][-1]
                 if not y:
                     continue
@@ -1069,7 +1070,7 @@ class WaveTransformItem(QtWidgets.QGraphicsWidget):
         for index in range(indexRange):
             pos = index * posRatio
             values = np.copy(self.silentWave)
-            for harmonic, envData in self.harmonics.items():
+            for harmonic, envData in list(self.harmonics.items()):
                 envelope = Envelope(harmonic, *envData)
                 prevX = prevY = 0
                 if not pos:
@@ -1088,7 +1089,7 @@ class WaveTransformItem(QtWidgets.QGraphicsWidget):
                         else:
                             y = envelope[x]
                             diff = y - prevY
-                            ratio = (pos - prevX) / (x - prevX)
+                            ratio = old_div((pos - prevX), (x - prevX))
                             curve = envelope.curves.get(i)
                             if not curve:
                                 value = prevY + diff * ratio
@@ -1197,13 +1198,13 @@ class WaveTransformItem(QtWidgets.QGraphicsWidget):
             qp.setBrush(QtCore.Qt.NoBrush)
             if rect == self.minimizedRect or rect.width() <= self.minimizedRect.width():
                 qp.translate(rect.center().x(), rect.center().y() - self.deltaY)
-                ratio = (right / self.normalTransformPath.boundingRect().width())
+                ratio = (old_div(right, self.normalTransformPath.boundingRect().width()))
                 qp.scale(ratio, ratio)
                 qp.drawPath(self.minimizedTransformPath)
             else:
                 qp.translate(rect.center().x(), rect.center().y() * .5)
 #                ratio = (y - self.deltaY) / self.normalTransformPath.boundingRect().height()
-                ratio = (y - self.deltaY) / SampleItem.previewPathMaxHeight * .8
+                ratio = old_div((y - self.deltaY), SampleItem.previewPathMaxHeight) * .8
                 qp.scale(ratio, ratio)
 #                qp.translate(rect.left() * ratio, 0)
                 qp.drawPath(self.normalTransformPath)
@@ -1427,7 +1428,7 @@ class KeyFrameScene(QtWidgets.QGraphicsScene):
             else:
                 selectedIndexes = [item.index for item in self.selectedItems() + ([underMouse] if isinstance(underMouse, SampleItem) else [])]
                 if selectedIndexes:
-                    selectionRange = range(min(selectedIndexes), max(selectedIndexes) + 1)
+                    selectionRange = list(range(min(selectedIndexes), max(selectedIndexes) + 1))
                     for item in self.keyFrames:
                         item.setSelected(item.index in selectionRange)
 #        if isinstance(underMouse, SampleItem):
@@ -1877,14 +1878,14 @@ class Grid(QtWidgets.QGraphicsWidget):
         self.smallGridLines = []
         
         h_length = pow21 - 16384
-        for group in xrange(0, pow21, 65536):
+        for group in range(0, pow21, 65536):
             hLine = QtWidgets.QGraphicsLineItem(QtCore.QLineF(0, group, h_length, group), self)
             hLine.setPen(self.basePen)
             self.mainGridLines.append(hLine)
             vLine = QtWidgets.QGraphicsLineItem(QtCore.QLineF(group, 0, group, pow21), self)
             vLine.setPen(self.basePen)
             self.mainGridLines.append(vLine)
-            for line in xrange(1, 4):
+            for line in range(1, 4):
                 pos = group + line * 16384
                 hLine = QtWidgets.QGraphicsLineItem(QtCore.QLineF(0, pos, h_length, pos), self)
                 hLine.setPen(self.smallPen)
@@ -2104,7 +2105,7 @@ class CurvePath(QtWidgets.QGraphicsItem):
             self.y2, self.y1 = self.y1, self.y2
         self.x1 += 16384
         self.controlPaths = []
-        for sample, x in enumerate(range(self.x1, self.x2, 16384), self.x1 / 16384):
+        for sample, x in enumerate(list(range(self.x1, self.x2, 16384)), old_div(self.x1, 16384)):
             p = QtGui.QPainterPath()
             p.addRect(x, 0, 1, pow21)
 #            i = QtWidgets.QGraphicsPathItem(p, self)
@@ -2127,7 +2128,7 @@ class InvertedPathItem(QtWidgets.QGraphicsPathItem):
     def setValues(self, values):
         path = QtGui.QPainterPath()
         path.moveTo(0, pow20 - values[0])
-        for sample, value in zip(range(0, pow21, 16384), values):
+        for sample, value in zip(list(range(0, pow21, 16384)), values):
             path.lineTo(sample, pow20 - value)
         self.setPath(path)
 
@@ -2201,7 +2202,9 @@ class WaveScene(QtWidgets.QGraphicsScene):
     Moving = Gain | HLock | VLock | Drag
 
     WaveTransformEnum = pow21 #2097152
-    Randomize, Smoothen, Quantize, HorizontalReverse, VerticalReverse = [WaveTransformEnum + 2 ** e for e in range(5)]
+    #(Python 3 class scope is not visible inside comprehensions)
+    Randomize, Smoothen, Quantize, HorizontalReverse, VerticalReverse = (WaveTransformEnum + 1, 
+        WaveTransformEnum + 2, WaveTransformEnum + 4, WaveTransformEnum + 8, WaveTransformEnum + 16)
 
     cursors = {
         FreeDraw: 'draw-freehand', 
@@ -2360,10 +2363,10 @@ class WaveScene(QtWidgets.QGraphicsScene):
         patternIterator = iter(pattern)
         for node in self.nodes:
             try:
-                state = patternIterator.next()
+                state = next(patternIterator)
             except:
                 patternIterator = iter(pattern)
-                state = patternIterator.next()
+                state = next(patternIterator)
             node.setSelected(bool(state))
 
     def viewResized(self):
@@ -2471,7 +2474,7 @@ class WaveScene(QtWidgets.QGraphicsScene):
         if len(self.selectedItems()) > 4:
             indexes = [i for i in range(128) if self.nodes[i].isSelected()]
         else:
-            indexes = range(128)
+            indexes = list(range(128))
             [n.setSelected(True) for n in self.nodes]
         start = min(indexes)
 #        end = max(indexes) + 1
@@ -2489,7 +2492,7 @@ class WaveScene(QtWidgets.QGraphicsScene):
         values = {}
         fullValues = self._currentKeyFrame.values
         for slice in slices:
-            value = sum(fullValues[min(slice):max(slice) + 1]) / len(slice)
+            value = old_div(sum(fullValues[min(slice):max(slice) + 1]), len(slice))
             for sample in slice:
                 values[sample] = value
         self.waveTransform.emit(self.Quantize, self.currentKeyFrame, values)
@@ -2569,7 +2572,7 @@ class WaveScene(QtWidgets.QGraphicsScene):
         if direction <= 0:
             return
         width = count * 16384
-        height = int(pow21 * count * angle / 16)
+        height = int(old_div(pow21 * count * angle, 16))
         print(angle, height)
         if direction & self.ClipBottom:
             height *= -1
@@ -2616,7 +2619,7 @@ class WaveScene(QtWidgets.QGraphicsScene):
         self.clipBarFree.setBrush(self.clipFreeBrush)
 
         transPath = self.view.mapToScene(viewPath.translated(p0))
-        transPath.translate(-width / 2, -height / 2)
+        transPath.translate(old_div(-width, 2), old_div(-height, 2))
         self.clipBarFree.setPath(transPath)
 #        self.clipBarFree.setPos(self.sceneRect().center())
         self.clipBarFreeLine.setLine(QtCore.QLineF(transPath.elementAt(0).x, transPath.elementAt(0).y, 
@@ -2624,12 +2627,12 @@ class WaveScene(QtWidgets.QGraphicsScene):
 #        self.clipBarFreeLine.setPos(self.clipBarFree.pos())
 
     def getSampleCoordinates(self, pos):
-        x = min(int(round(pos.x() / self.hSnap) * self.hSnap), 2080768)
+        x = min(int(round(old_div(pos.x(), self.hSnap)) * self.hSnap), 2080768)
         if self.vSnap:
-            y = int(round(pos.y() / self.vSnap) * self.vSnap)
+            y = int(round(old_div(pos.y(), self.vSnap)) * self.vSnap)
         else:
             y = int(pos.y())
-        sample = (x / 16384)
+        sample = (old_div(x, 16384))
         value = pow20 - y
         return x, y, sample, value
 
@@ -2704,26 +2707,26 @@ class WaveScene(QtWidgets.QGraphicsScene):
                     for node, originX, originY in self.selectedNodes:
                         node.setX(originX + dragDeltaX)
                         values.append(node.y())
-                    deltaSamples = map(lambda s: s + shift, self.selectedSamples)
+                    deltaSamples = [s + shift for s in self.selectedSamples]
                     values = iter(values)
                     for sample in range(128):
-                        y = self.oldPositions[sample] if sample not in deltaSamples else values.next()
+                        y = self.oldPositions[sample] if sample not in deltaSamples else next(values)
                         path.setElementPositionAt(sample, path.elementAt(sample).x, y)
                 elif self.mouseMode == self.Drag:
                     values = []
                     for node, originX, originY in self.selectedNodes:
                         node.setPos(originX + dragDeltaX, originY + dragDeltaY)
                         values.append(node.y())
-                    deltaSamples = map(lambda s: s + shift, self.selectedSamples)
+                    deltaSamples = [s + shift for s in self.selectedSamples]
                     values = iter(values)
                     for sample in range(128):
-                        y = self.oldPositions[sample] if sample not in deltaSamples else values.next()
+                        y = self.oldPositions[sample] if sample not in deltaSamples else next(values)
                         path.setElementPositionAt(sample, path.elementAt(sample).x, y)
                 elif self.mouseMode == self.Gain:
                     deltaY = self.mousePos.y() - pos.y()
-                    ratio = (pow20 + deltaY) / pow20
+                    ratio = old_div((pow20 + deltaY), pow20)
                     if ratio >= 1:
-                        gain = log10(deltaY / pow20 * 9 + 1)
+                        gain = log10(old_div(deltaY, pow20) * 9 + 1)
                     elif ratio > 0:
                         gain = max(-1, log10(ratio))
                     else:
@@ -2776,7 +2779,7 @@ class WaveScene(QtWidgets.QGraphicsScene):
                 if self.mouseMode & self.ClipVertical:
                     y = sanitize(0, pos.y(), self.sceneRect().height())
                     if self.vSnap:
-                        y = int(round(pos.y() / self.vSnap) * self.vSnap)
+                        y = int(round(old_div(pos.y(), self.vSnap)) * self.vSnap)
                     clipTop = 0
                     clipBottom = pow21
                     if self.mouseMode & self.ClipTop:
@@ -2804,7 +2807,7 @@ class WaveScene(QtWidgets.QGraphicsScene):
             else:
                 x, y, sample, value = self.getSampleCoordinates(pos)
                 angle, count, direction = self.currentSlopeData
-                start = sample - count / 2
+                start = sample - old_div(count, 2)
                 if not count & 1:
                     x += 8192
                     start += 1
@@ -2872,17 +2875,17 @@ class WaveScene(QtWidgets.QGraphicsScene):
                             path.setElementPositionAt(s, path.elementAt(s).x, self.oldPositions[s])
                     else:
                         if sample > startSample:
-                            lineRange = range(startSample, sample + 1)
+                            lineRange = list(range(startSample, sample + 1))
                             ratio = 1. / len(lineRange)
-                            done = iter(range(len(lineRange)))
+                            done = iter(list(range(len(lineRange))))
                         else:
-                            lineRange = range(startSample, sample - 1, -1)
+                            lineRange = list(range(startSample, sample - 1, -1))
                             ratio = 1. / len(lineRange)
-                            done = iter(reversed(range(len(lineRange))))
+                            done = iter(reversed(list(range(len(lineRange)))))
                         line = QtCore.QLineF(startX, startY, x, y)
                         for s in range(128):
                             if s in lineRange:
-                                pathY = line.pointAt(ratio * done.next()).y()
+                                pathY = line.pointAt(ratio * next(done)).y()
                             else:
                                 pathY = self.oldPositions[s]
                             path.setElementPositionAt(s, path.elementAt(s).x, pathY)
@@ -2953,7 +2956,7 @@ class WaveScene(QtWidgets.QGraphicsScene):
                 firstNode, firstX, firstY = self.selectedNodes[0]
                 lastNode, lastX, lastY = self.selectedNodes[-1]
                 deltaX = firstNode.x() - firstX
-                sampleShift = deltaX / 16384
+                sampleShift = old_div(deltaX, 16384)
                 deltaY = - firstNode.y() + firstY
                 values = self.currentKeyFrame.values[:]
                 indexes = []
@@ -3049,7 +3052,7 @@ class WaveScene(QtWidgets.QGraphicsScene):
                 print('what?!?')
                 event.ignore()
                 return
-            self.genericDraw.emit(self.Drop, self.currentKeyFrame, map(lambda v: sanitize(-pow20, v, pow20), stream.readQVariant() * pow20))
+            self.genericDraw.emit(self.Drop, self.currentKeyFrame, [sanitize(-pow20, v, pow20) for v in stream.readQVariant() * pow20])
 
     def setStatusMessage(self, message='', timeout=0):
         self.statusMessage = message, timeout
@@ -3087,7 +3090,7 @@ class WaveScene(QtWidgets.QGraphicsScene):
         for id, ratio in enumerate(harmonics, 1):
             if ratio:
 #                array += np.array(waveFunction[waveType](id)) * pow19 * ratio * .5 / id
-                np.add(array, np.array(waveFunction[waveType](id)) * pow19 * ratio / id, out=array, casting='unsafe')
+                np.add(array, old_div(np.array(waveFunction[waveType](id)) * pow19 * ratio, id), out=array, casting='unsafe')
         path = self.currentWavePath.path()
         for sample in range(128):
             value = sanitize(0, pow20 - array[sample], pow21)
@@ -3302,8 +3305,8 @@ class MaybeVisibleEditItem(QtWidgets.QGraphicsObject):
         self.setAcceptsHoverEvents(True)
         self._rectF.setSize(QtCore.QSizeF(size, size))
         self._rect.setSize(QtCore.QSize(size, size))
-        self._rect.moveBottom(-size / 3)
-        self._rectF.moveBottom(-size / 3)
+        self._rect.moveBottom(old_div(-size, 3))
+        self._rectF.moveBottom(old_div(-size, 3))
         self.size = size
         self.edit = True
         self.editIconNormal = QtGui.QIcon.fromTheme('document-edit')
@@ -3618,7 +3621,7 @@ class WaveTableScene(QtWidgets.QGraphicsScene):
         self.highlightedIndex = index
 
     def updateKeyFrames(self):
-        for item in self.keyFrameItems.values() + list(chain(*self.motionLines.values())):
+        for item in list(self.keyFrameItems.values()) + list(chain(*list(self.motionLines.values()))):
             self.removeItem(item)
         self.motionLines.clear()
         self.keyFrameItems.clear()
@@ -3678,20 +3681,20 @@ class WaveTableScene(QtWidgets.QGraphicsScene):
 #        print(prevX, prevY, nextX, nextY)
         lines = []
         if not transform.mode:
-            values = map(lambda v: pow20 - v, prevItem.nextTransform.valuesAtBeginning())
-            for x, value in zip(range(0, pow21, 16384), values):
+            values = [pow20 - v for v in prevItem.nextTransform.valuesAtBeginning()]
+            for x, value in zip(list(range(0, pow21, 16384)), values):
                 lines.append(QtCore.QLineF(x + prevX, value + prevY, x + nextX, value + nextY))
         elif not transform.isValid() or transform.isLinear() or \
             transform.mode == WaveTransformItem.CurveMorph and diff < 3:
-                prevValues = map(lambda v: pow20 - v, prevItem.nextTransform.valuesAtBeginning())
-                nextValues = map(lambda v: pow20 - v, nextItem.nextTransform.valuesAtBeginning(False))
-                for x, prevValue, nextValue in zip(range(0, pow21, 16384), prevValues, nextValues):
+                prevValues = [pow20 - v for v in prevItem.nextTransform.valuesAtBeginning()]
+                nextValues = [pow20 - v for v in nextItem.nextTransform.valuesAtBeginning(False)]
+                for x, prevValue, nextValue in zip(list(range(0, pow21, 16384)), prevValues, nextValues):
                     lines.append(QtCore.QLineF(x + prevX, prevValue + prevY, x + nextX, nextValue + nextY))
         elif transform.mode == WaveTransformItem.CurveMorph:
-            prevValues = map(lambda v: pow20 - v, prevItem.nextTransform.valuesAtBeginning())
-            nextValues = map(lambda v: pow20 - v, nextItem.nextTransform.valuesAtBeginning(False))
+            prevValues = [pow20 - v for v in prevItem.nextTransform.valuesAtBeginning()]
+            nextValues = [pow20 - v for v in nextItem.nextTransform.valuesAtBeginning(False)]
             curveFunction = transform.curveFunction
-            for x, prevValue, nextValue in zip(range(0, pow21, 16384), prevValues, nextValues):
+            for x, prevValue, nextValue in zip(list(range(0, pow21, 16384)), prevValues, nextValues):
                 path = QtGui.QPainterPath()
                 path.moveTo(x, prevValue)
                 ratio = 1. / diff
@@ -3709,10 +3712,10 @@ class WaveTableScene(QtWidgets.QGraphicsScene):
             else:
                 offsetFunc = lambda s: lineRatio * (128 - s)
                 translateX = -101 * scaleX
-            prevValues = map(lambda v: pow20 - v, prevItem.nextTransform.valuesAtBeginning())
-            nextValues = deque(map(lambda v: pow20 - v, nextItem.nextTransform.valuesAtBeginning(False)))
+            prevValues = [pow20 - v for v in prevItem.nextTransform.valuesAtBeginning()]
+            nextValues = deque([pow20 - v for v in nextItem.nextTransform.valuesAtBeginning(False)])
             nextValues.rotate(-transform.translate)
-            for x, sample, prevValue, nextValue in zip(range(0, pow21, 16384), range(128), prevValues, nextValues):
+            for x, sample, prevValue, nextValue in zip(list(range(0, pow21, 16384)), list(range(128)), prevValues, nextValues):
                 xOffset = offset * scaleX * .78125
                 line = QtCore.QLineF(x + prevX, prevValue + prevY, x + nextX + xOffset, nextValue + nextY)
                 if 0 <= sample + offset <= 127:
@@ -3725,9 +3728,9 @@ class WaveTableScene(QtWidgets.QGraphicsScene):
         elif transform.mode == WaveTransformItem.SpecMorph:
             harmonicsArrays = np.swapaxes(transform.getHarmonicsArray(), 0, 1)
             curveFunction = transform.curveFunction
-            prevValues = map(lambda v: pow20 - v, prevItem.nextTransform.valuesAtBeginning())
-            nextValues = map(lambda v: pow20 - v, nextItem.nextTransform.valuesAtBeginning(False))
-            for x, sample, prevValue, nextValue in zip(range(0, pow21, 16384), range(128), prevValues, nextValues):
+            prevValues = [pow20 - v for v in prevItem.nextTransform.valuesAtBeginning()]
+            nextValues = [pow20 - v for v in nextItem.nextTransform.valuesAtBeginning(False)]
+            for x, sample, prevValue, nextValue in zip(list(range(0, pow21, 16384)), list(range(128)), prevValues, nextValues):
                 harmonicArray = harmonicsArrays[sample]
                 path = QtGui.QPainterPath()
 #                path.moveTo(x, prevValue - harmonicArray[0])
@@ -3872,7 +3875,7 @@ class WaveTableScene(QtWidgets.QGraphicsScene):
                 if prevValidIndex < firstIndex or nextValidIndex > lastIndex and not self.keyFrames[0] in self.currentSelection:
                     newPos = event.scenePos() - self.mousePos
                     median = firstIndex + (lastIndex - firstIndex) * .5
-                    avg = int(median + (newPos.x() / self.xRatio - newPos.y() / self.yRatio) * .5)
+                    avg = int(median + (old_div(newPos.x(), self.xRatio) - old_div(newPos.y(), self.yRatio)) * .5)
                     count = lastIndex - firstIndex + 1
                     self.newIndex = newStartIndex = sanitize(prevValidIndex, int(avg - count * .5), nextValidIndex - count + 1)
                     self.setSliceSelection(newStartIndex, newStartIndex + count - 1)
@@ -3884,7 +3887,7 @@ class WaveTableScene(QtWidgets.QGraphicsScene):
             elif self.highlightedItem:
                 if self.moveRangeNext - self.moveRangePrev > 2:
                     newPos = event.scenePos() - self.mousePos
-                    avg = self.highlightedItem.keyFrame.index + (newPos.x() / self.xRatio - newPos.y() / self.yRatio) * .5
+                    avg = self.highlightedItem.keyFrame.index + (old_div(newPos.x(), self.xRatio) - old_div(newPos.y(), self.yRatio)) * .5
                     self.newIndex = newIndex = max(self.moveRangePrev + 1, min(int(avg), self.moveRangeNext - 1))
                     self.highlightedItem.setPos(self.front.x() + newIndex * self.xRatio, 
                         self.front.y() - newIndex * self.yRatio)
@@ -4116,7 +4119,7 @@ class WaveTableScene(QtWidgets.QGraphicsScene):
     def dragMoveEvent(self, event):
         if not event.mimeData().hasFormat('bigglesworth/WaveFileData'):
             self.clearSliceSelection()
-            [i.setWriting(False) for i in self.keyFrameItems.values()]
+            [i.setWriting(False) for i in list(self.keyFrameItems.values())]
             return QtWidgets.QGraphicsScene.dragMoveEvent(self, event)
         item = self.itemAt(event.scenePos())
         index = None
@@ -4128,14 +4131,14 @@ class WaveTableScene(QtWidgets.QGraphicsScene):
             index = 63
         if index is None:
             self.clearSliceSelection()
-            [i.setWriting(False) for i in self.keyFrameItems.values()]
+            [i.setWriting(False) for i in list(self.keyFrameItems.values())]
             return QtWidgets.QGraphicsScene.dragMoveEvent(self, event)
         byteArray = QtCore.QByteArray(event.mimeData().data('bigglesworth/WaveFileData'))
         stream = QtCore.QDataStream(byteArray)
         #read window uuid and tab
         [stream.readQVariant(), stream.readInt()]
         count = stream.readInt()
-        start = sanitize(0, index - (count - 1) / 2, 64 - count)
+        start = sanitize(0, index - old_div((count - 1), 2), 64 - count)
         end = min(63, start + count - 1)
         self.setSliceSelection(start, end)
 #        topLeftStart = QtCore.QPointF(self.front.x() + start * self.xRatio, self.front.y() - start * self.yRatio)
@@ -4177,8 +4180,8 @@ class WaveTableScene(QtWidgets.QGraphicsScene):
 #            self.sliceIdItem.setX(
 #                self.sliceIdItem.x() - refRect.width() * 1.25)
 
-        indexRange = range(start, end)
-        for keyFrame, keyFrameItem in self.keyFrameItems.items():
+        indexRange = list(range(start, end))
+        for keyFrame, keyFrameItem in list(self.keyFrameItems.items()):
             keyFrameItem.setWriting(keyFrame.index in indexRange)
 #        self.sliceIdItem.setVisible(True)
 

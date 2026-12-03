@@ -1,6 +1,6 @@
 # *-* encoding: utf-8 *-*
 
-from string import uppercase
+from string import ascii_uppercase as uppercase
 
 from Qt import QtCore, QtGui, QtWidgets
 

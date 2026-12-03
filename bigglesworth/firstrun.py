@@ -7,7 +7,7 @@ from Qt import QtCore, QtGui, QtWidgets
 
 Left, Top, Right, Bottom = 1, 2, 4, 8
 
-events = {v:k for k, v in QtCore.QEvent.__dict__.items() if isinstance(v, int)}
+events = {getattr(QtCore.QEvent, k):k for k in dir(QtCore.QEvent) if isinstance(getattr(QtCore.QEvent, k), int)}
 
 
 class Target(QtCore.QObject):
@@ -298,7 +298,7 @@ class Bubble(QtWidgets.QWidget):
                     y = widgetRect.bottom() + 5
                 else:
                     y = widgetRect.center().y()
-                pos = QtCore.QPoint(x, y)
+                pos = QtCore.QPoint(int(x), y)
             if self.count < 0:
                 self.move(pos)
             else:

@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 from Qt import QtCore, QtGui, QtWidgets
 
 from bigglesworth.utils import loadUi, getValidQColor
@@ -12,7 +13,7 @@ CollectionRole = QtCore.Qt.UserRole + 1
 CatRole = CollectionRole + 1
 FilterRole = CatRole + 1
 PlusRole = QtCore.Qt.UserRole + 32
-FilterCollection, FilterCategory, FilterTags, FilterText = range(4)
+FilterCollection, FilterCategory, FilterTags, FilterText = list(range(4))
 
 SelectOff = QtCore.Qt.ItemIsEnabled
 SelectOn = SelectOff | QtCore.Qt.ItemIsSelectable
@@ -109,7 +110,7 @@ class DockTreeView(QtWidgets.QTreeView):
             iconPixmap = icon.pixmap(iconSize)
             if iconPixmap.width() != iconSize:
                 iconPixmap = iconPixmap.scaledToWidth(iconSize, QtCore.Qt.SmoothTransformation)
-            qp.drawPixmap(QtCore.QRect(4, rect.center().y() - iconSize / 2, iconSize, iconSize), iconPixmap, iconPixmap.rect())
+            qp.drawPixmap(QtCore.QRect(4, rect.center().y() - old_div(iconSize, 2), iconSize, iconSize), iconPixmap, iconPixmap.rect())
         else:
             left = 0
         qp.setPen(palette.color(palette.WindowText))
@@ -292,7 +293,7 @@ class PlusDelegate(QtWidgets.QStyledItemDelegate):
             iconSize = option.fontMetrics.height()
             pixmap = self.plusIcon.pixmap(iconSize, mode=self.iconStates[int(option.state & QtWidgets.QStyle.State_MouseOver)]).scaledToHeight(iconSize, QtCore.Qt.SmoothTransformation)
             left = option.rect.right() - iconSize - 2
-            top = option.rect.top() + (option.rect.height() - iconSize) / 2 - 1
+            top = option.rect.top() + old_div((option.rect.height() - iconSize), 2) - 1
             qp.drawPixmap(
                 pixmap.rect().translated(left, top), 
                 pixmap, pixmap.rect())

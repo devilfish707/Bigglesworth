@@ -1,12 +1,14 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 import sys, os
 from itertools import chain
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets, QtSql
+import html
 
 if __name__ == '__main__':
     QtCore.pyqtSignal = QtCore.Signal
@@ -15,8 +17,9 @@ if __name__ == '__main__':
     #this will go away as soon as random.py is renamed in dialogs/, you idiot!
     sys.path.remove('/home/mauriziob/data/code/blofeld/bigglesworth/dialogs')
     sys.path.remove('')
-    from PyQt4.uic import loadUi
-    from PyQt4.QtGui import QIdentityProxyModel, QStyleOptionViewItemV4
+    from PyQt5.uic import loadUi
+    from PyQt5.QtCore import QIdentityProxyModel
+    from PyQt5.QtWidgets import QStyleOptionViewItem as QStyleOptionViewItemV4
     QtWidgets.QStyleOptionViewItemV4 = QStyleOptionViewItemV4
     QtCore.QIdentityProxyModel = QIdentityProxyModel
     uiPath = '../'
@@ -53,8 +56,8 @@ class MultiDelegate(QtWidgets.QStyledItemDelegate):
             qp.setBrush(brush)
             qp.setRenderHints(qp.Antialiasing)
             indexRect = QtCore.QRect(
-                option.rect.x() + hMargin / 2, 
-                option.rect.y() + vMargin / 2, 
+                option.rect.x() + old_div(hMargin, 2), 
+                option.rect.y() + old_div(vMargin, 2), 
                 indexSize.width() + hMargin + 1, 
                 indexSize.height() + vMargin)
             qp.drawRoundedRect(indexRect, 2, 2)
@@ -214,26 +217,26 @@ class MultiTableView(QtWidgets.QTableView):
         row = index.row()
         column = index.column()
         if not row:
-            indexRange = range(32)
+            indexRange = list(range(32))
         elif row == 31:
-            indexRange = range(32, -1, -1)
+            indexRange = list(range(32, -1, -1))
         else:
-            preRange = range(row - 1, -1,  -1)
-            postRange = range(row, row + len(preRange))
-            indexRange = list(chain.from_iterable(zip(postRange, preRange)))
+            preRange = list(range(row - 1, -1,  -1))
+            postRange = list(range(row, row + len(preRange)))
+            indexRange = list(chain.from_iterable(list(zip(postRange, preRange))))
             if indexRange[-1] == 0:
                 #using == for readability: 
                 #if the last value is 0 it means that the postRange is incomplete
-                indexRange.extend(range(indexRange[-2], 32))
+                indexRange.extend(list(range(indexRange[-2], 32)))
             else:
-                indexRange.extend(range(indexRange[-1], -1, -1))
+                indexRange.extend(list(range(indexRange[-1], -1, -1)))
             print(preRange, postRange, indexRange)
 
         while column <= 3:
             column += direction
             columnRange = iter(indexRange)
             while True:
-                newIndex = index.sibling(columnRange.next(), column)
+                newIndex = index.sibling(next(columnRange), column)
                 if newIndex.flags() & QtCore.Qt.ItemIsEditable:
                     return newIndex
 
@@ -379,7 +382,7 @@ class MultiTableView(QtWidgets.QTableView):
         #do not use 127!
         if targetIndex + count > 128:
             targetIndex = 128 - count
-        dropTargetRange = range(targetIndex, targetIndex + count)
+        dropTargetRange = list(range(targetIndex, targetIndex + count))
         dropTargetIndexes = self.model().indexListFromMultiIndexes(dropTargetRange)
 
         if set(dragIndexes) & set(dropTargetRange):
@@ -445,12 +448,12 @@ class MultiTableView(QtWidgets.QTableView):
             return
         if target < min(sources):
             movingData = [index.data(MultiDataRole) for index in self.model().indexListFromMultiIndexes(sources)]
-            movingData.extend([index.data(MultiDataRole) for index in self.model().indexListFromMultiIndexes(range(target, min(sources)))])
-            targetRange = range(target, max(sources) + 1)
+            movingData.extend([index.data(MultiDataRole) for index in self.model().indexListFromMultiIndexes(list(range(target, min(sources))))])
+            targetRange = list(range(target, max(sources) + 1))
         else:
-            movingData = [index.data(MultiDataRole) for index in self.model().indexListFromMultiIndexes(range(max(sources) + 1, target))]
+            movingData = [index.data(MultiDataRole) for index in self.model().indexListFromMultiIndexes(list(range(max(sources) + 1, target)))]
             movingData.extend([index.data(MultiDataRole) for index in self.model().indexListFromMultiIndexes(sources)])
-            targetRange = range(min(sources), target)
+            targetRange = list(range(min(sources), target))
         for index, data in zip(self.model().indexListFromMultiIndexes(targetRange), movingData):
             self.model().setData(index, data, MultiDataRole)
 
@@ -467,7 +470,7 @@ class MultiTableView(QtWidgets.QTableView):
                     overwrite.append(index)
             if copy:
                 if overwrite:
-                    names = QtCore.Qt.escape(', '.join('"{}"'.format(index.data(MultiNameRole)) for index in overwrite))
+                    names = html.escape(', '.join('"{}"'.format(index.data(MultiNameRole)) for index in overwrite))
                     if QtWidgets.QMessageBox.question(self, 'Overwrite Multi', 
                         'Do you want to overwrite the following Multi{}?'
                         '<br/></br>{}<br/><br/>'

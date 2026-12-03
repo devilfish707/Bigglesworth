@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 from math import sqrt
 from itertools import chain
 from collections import OrderedDict
@@ -95,8 +96,8 @@ class OpenAudioFileDialog(QtWidgets.QFileDialog):
         self.setOptions(self.DontUseNativeDialog|self.HideNameFilterDetails)
         self.setAcceptMode(self.AcceptOpen)
         filters = ['All supported audio files ({})'.format(' '.join(
-            ['*.{}'.format(k.lower()) for k in soundfile.available_formats().keys()]))]
-        filters.extend(['{} (*.{})'.format(desc, ext.lower()) for ext, desc in AudioImportTab.sortedFormats.items()])
+            ['*.{}'.format(k.lower()) for k in list(soundfile.available_formats().keys())]))]
+        filters.extend(['{} (*.{})'.format(desc, ext.lower()) for ext, desc in list(AudioImportTab.sortedFormats.items())])
         self.setNameFilters(filters + ['All files (*)'])
 
         self.player = parent.player
@@ -435,7 +436,7 @@ class AudioImportEditTab(QtWidgets.QWidget):
         lockChannelsChk.toggled.connect(self.setLock)
         btnLayout.addWidget(lockChannelsChk)
 
-        ePowValue = sqrt(2) / channels
+        ePowValue = old_div(sqrt(2), channels)
         eAmpValue = 1. / channels
         self._channelValues = [ePowValue for _ in range(self.currentInfo.channels)]
 
@@ -530,14 +531,14 @@ class PositionWidget(QtWidgets.QWidget):
 
     def setRect(self, rect):
         if rect.x() > 0:
-            x = rect.x() / self.sceneRect.width() * 120
+            x = old_div(rect.x(), self.sceneRect.width()) * 120
         else:
             x = 0
-        width = rect.width() / self.sceneRect.width() * 120
+        width = old_div(rect.width(), self.sceneRect.width()) * 120
         self.currentRect = QtCore.QRectF(x, 0, width - 1, 59)
 
     def mouseMoveEvent(self, event):
-        halfWidth = self.currentRect.width() / 2
+        halfWidth = old_div(self.currentRect.width(), 2)
         x = sanitize(halfWidth, event.pos().x(), self.width() - halfWidth)
         self.currentRect.moveCenter(QtCore.QPoint(x, self.currentRect.center().y()))
         self.moved.emit((x - halfWidth) / (120. - halfWidth * 2))
@@ -558,7 +559,7 @@ class PositionWidget(QtWidgets.QWidget):
 class WaveViewTabBar(QtWidgets.QTabBar):
     def tabSizeHint(self, index):
         hint = QtWidgets.QTabBar.tabSizeHint(self, index)
-        hint.setHeight(self.height() / self.count())
+        hint.setHeight(old_div(self.height(), self.count()))
         return hint
 
 class PathCombo(QtWidgets.QComboBox):
@@ -659,9 +660,9 @@ class AudioImportTab(QtWidgets.QWidget):
         self.waveScene.loaded.connect(self.loader.finalize)
         self.waveView.setScene(self.waveScene)
 
-        self.formatCombo.addItem('All supported audio files', ['*.{}'.format(k.lower()) for k in soundfile.available_formats().keys()])
+        self.formatCombo.addItem('All supported audio files', ['*.{}'.format(k.lower()) for k in list(soundfile.available_formats().keys())])
         self.formatCombo.addItem('All files', ['*'])
-        for k, v in self.sortedFormats.items():
+        for k, v in list(self.sortedFormats.items()):
             self.formatCombo.addItem(v, ['*.{}'.format(k.lower())])
 
         self.fileSystemModel = FileSystemModel()
@@ -1495,7 +1496,7 @@ class WaveSourceView(QtWidgets.QGraphicsView):
                 #for non-mono files we have multiple parallel chunks, 
                 #so we use a dict to get unique indexes for the selection
                 items = {chunk.index:chunk for chunk in self.items(self.adjustedRect.normalized()) if isinstance(chunk, ChunkItem)}
-                items = sorted(items.values(), key=lambda chunk: chunk.index, reverse=self.adjustedRect.width() < 0)[:64]
+                items = sorted(list(items.values()), key=lambda chunk: chunk.index, reverse=self.adjustedRect.width() < 0)[:64]
                 if items != self.selected:
                     self.selectionChanged.emit(items)
                     self.selected = items
@@ -1511,7 +1512,7 @@ class WaveSourceView(QtWidgets.QGraphicsView):
         if self.rubberSelectRect is not None:
 #            items = sorted([i for i in self.items(self.adjustedRect.normalized()) if isinstance(i, ChunkItem)], key=lambda chunk: chunk.index)[:64]
             items = {chunk.index:chunk for chunk in self.items(self.adjustedRect.normalized()) if isinstance(chunk, ChunkItem)}
-            items = sorted(items.values(), key=lambda chunk: chunk.index, reverse=self.adjustedRect.width() < 0)[:64]
+            items = sorted(list(items.values()), key=lambda chunk: chunk.index, reverse=self.adjustedRect.width() < 0)[:64]
             if items:
                 self.currentSelection = items[0].index, len(items)
             if items != self.selected:
@@ -1581,7 +1582,7 @@ class WaveSourceView(QtWidgets.QGraphicsView):
         else:
             oldTransform = self.transform()
             sceneRect = self.sceneRect()
-            transform = QtGui.QTransform().scale(oldTransform.m11(), self.viewport().height() / sceneRect.height())
+            transform = QtGui.QTransform().scale(oldTransform.m11(), old_div(self.viewport().height(), sceneRect.height()))
             self.setTransform(transform)
 
 
@@ -1688,15 +1689,15 @@ class WaveSourceScene(QtWidgets.QGraphicsScene):
                 self.zeroLines.append(lineItem)
 
         else:
-            ratio = max(2, samples / 4096)
-            count = samples / ratio
+            ratio = max(2, old_div(samples, 4096))
+            count = old_div(samples, ratio)
             paths = []
             for channel in range(channels):
                 multiplier = channel * samples
                 data = self.waveData[:, channel]
 
                 path = QtGui.QPainterPath()
-                for slice in xrange(count):
+                for slice in range(count):
                     pos = ratio * slice
                     sliceData = data[pos: ratio * (slice + 1)]
                     maxValue = max(0, max(sliceData))
@@ -1750,7 +1751,7 @@ class WaveSourceScene(QtWidgets.QGraphicsScene):
         [waveItem.setVisible(False) for waveItem in self.waveItems]
 
         samples, channels = self.waveData.shape
-        count = samples / 128
+        count = old_div(samples, 128)
 
         self.loadingStarted.emit(True, count * (channels + 1))
         QtWidgets.QApplication.processEvents()
@@ -1761,7 +1762,7 @@ class WaveSourceScene(QtWidgets.QGraphicsScene):
             multiplier = channel * count
             data = self.waveData[:, channel]
             y = 1 + channel * 2.1
-            for slice in xrange(count):
+            for slice in range(count):
 #                chunkData = data[slice * 128:(slice + 1) * 128]
                 chunk = ChunkItem(data, slice)
                 self.addItem(chunk)
@@ -1773,8 +1774,8 @@ class WaveSourceScene(QtWidgets.QGraphicsScene):
         multiplier = channels * count
         self.outValues = np.sum(self.waveData, axis=1) * ratio
         self.outChunks = []
-        outCenter = 1 + (y - 1) / 2
-        for slice in xrange(count):
+        outCenter = 1 + old_div((y - 1), 2)
+        for slice in range(count):
             chunk = ChunkItem(self.outValues, slice)
             self.addItem(chunk)
             self.outChunks.append([chunk])
@@ -1816,8 +1817,8 @@ class WaveSourceScene(QtWidgets.QGraphicsScene):
         visible = set()
         #add the selection count to allow selected elements to be tracked by scene.items()
         #as they are not listed if not visible.
-        first = max(0, int(rect.x() / 128) - len(self.view.selected))
-        count = min(self.totChunks - first, int(rect.width() / 128) + 2 + len(self.view.selected) * 2)
+        first = max(0, int(old_div(rect.x(), 128)) - len(self.view.selected))
+        count = min(self.totChunks - first, int(old_div(rect.width(), 128)) + 2 + len(self.view.selected) * 2)
 #        print(self.totChunks, first, count)
         for c in range(first, first + count):
             for chunk in self.chunks[c]:
@@ -1846,6 +1847,6 @@ class WaveSourceScene(QtWidgets.QGraphicsScene):
         self.mixer.setValid(np.amax(newValues) < 1 and np.amin(newValues) > -1)
 
     def setPlayhead(self, secs):
-        self.playhead.setX(secs * self.sceneRect().width() / self.currentInfo.duration)
+        self.playhead.setX(old_div(secs * self.sceneRect().width(), self.currentInfo.duration))
 
 

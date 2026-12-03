@@ -1,14 +1,14 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
 import os, shutil, sys
-from commands import getoutput
+from subprocess import getoutput
 from xml.etree import ElementTree as et
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 from Qt import QtWidgets
 app = QtWidgets.QApplication(sys.argv)
 
-from makecurves import buildHtml, doCurves
+from .makecurves import buildHtml, doCurves
 
 pwd = os.path.dirname(os.path.realpath(__file__)) + '/'
 srcPath = os.path.join(pwd, 'Bigglesworth/')
@@ -240,7 +240,7 @@ for f in filePaths:
     qhfFiles += '\t\t\t<file>{}</file>\n'.format(f[len(destPath):])
 
 qhfKeywords = ''
-for k, v in keywords.items():
+for k, v in list(keywords.items()):
     qhfKeywords += '\t\t\t<keyword id="{}" ref="{}"/>\n'.format(k, v[len(destPath):])
 
 shutil.copyfile('main.css', 'html/main.css')

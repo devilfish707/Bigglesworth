@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 
+from bigglesworth.py3compat import old_div
 import sys
 
 from Qt import QtCore, QtGui, QtWidgets, __binding__
@@ -173,7 +174,7 @@ class Frame(QtWidgets.QFrame):
         remove = []
         self._sections = []
         for sectionStr in self._sectionsStr:
-            row, col, rowSpan, colSpan = map(int, sectionStr.split())
+            row, col, rowSpan, colSpan = list(map(int, sectionStr.split()))
             if (row + rowSpan) > rowSize or (col + colSpan) > colSize:
                 remove.append(sectionStr)
                 continue
@@ -349,8 +350,8 @@ class Frame(QtWidgets.QFrame):
     def _setLabelRect(self):
 #        self._labelRect = rect = QtCore.QRectF(0, 0, self.fontMetrics().width(self._label) + 4, self.fontMetrics().height() + 2)
         fontMetrics = self.fontMetrics()
-        hMargin = fontMetrics.height() / 2
-        vMargin = hMargin / 2
+        hMargin = old_div(fontMetrics.height(), 2)
+        vMargin = old_div(hMargin, 2)
         if sys.platform == 'darwin':
             hMargin = max(8, hMargin * 2)
         self._labelRect = rect = self.fontMetrics().boundingRect(self._label).adjusted(0, 0, hMargin, vMargin)
@@ -359,12 +360,12 @@ class Frame(QtWidgets.QFrame):
         self._labelBackgroundPath.moveTo(2, 0)
         self._labelBackgroundPath.arcTo(0, 0, 4, 4, 90, 90)
         self._labelBackgroundPath.arcTo(0, rect.height() - 4, 4, 4, 180, 90)
-        closeRect = QtCore.QRectF(rect.width() - rect.height() / 2 - 8, rect.y(), rect.height(), rect.height())
+        closeRect = QtCore.QRectF(rect.width() - old_div(rect.height(), 2) - 8, rect.y(), rect.height(), rect.height())
         self._labelBackgroundPath.arcTo(closeRect, 270, 90)
         closeRect.translate(rect.height(), 0)
         self._labelBackgroundPath.arcTo(closeRect, 180, -90)
         if sys.platform == 'darwin':
-            self._labelRect.setWidth(self._labelRect.width() - hMargin / 2)
+            self._labelRect.setWidth(self._labelRect.width() - old_div(hMargin, 2))
 
     def _computeMargins(self):
         top = bottom = left = right = self._padding

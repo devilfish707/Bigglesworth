@@ -1,4 +1,4 @@
-from string import uppercase
+from string import ascii_uppercase as uppercase
 from Qt import QtCore, QtGui, QtWidgets, QtSql
 
 from bigglesworth.utils import loadUi, localPath
@@ -133,7 +133,7 @@ class FindDuplicates(QtWidgets.QDialog):
         while query.next():
             uidListRaw = query.value(0)
 #            print(uidListRaw)
-            if not isinstance(uidListRaw, (str, unicode)):
+            if not isinstance(uidListRaw, str):
                 continue
             if ignoreFactory:
                 uidList = []
@@ -226,7 +226,7 @@ class FindDuplicates(QtWidgets.QDialog):
             count += 1
             uidListRaw = query.value(0)
 #            print(uidListRaw)
-            if not isinstance(uidListRaw, (str, unicode)):
+            if not isinstance(uidListRaw, str):
                 continue
             if ignoreFactory:
                 uidList = []
@@ -308,7 +308,7 @@ class FindDuplicates(QtWidgets.QDialog):
         self.collectionCombo.setItemData(1, QtGui.QIcon(':/images/bigglesworth_logo.svg'), QtCore.Qt.DecorationRole)
         self.uid = uid
         self.collectionCombo.currentIndexChanged.connect(self.ignoreFactoryChk.setDisabled)
-        if isinstance(uid, (str, unicode)) and uid:
+        if isinstance(uid, str) and uid:
             self.nameLbl.setText('<b>{}</b>'.format(self.database.getNameFromUid(uid)))
             self.nameWidget.setVisible(True)
             self.tableView.setVisible(True)

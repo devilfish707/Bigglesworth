@@ -113,7 +113,7 @@ class ThemeEditor(QtWidgets.QDialog):
             self.sliderEndColorBtn: 'sliderEnd', 
             }
 #        for colorButton in self.findChildren(ColorSelectButton):
-        for colorButton, attr in self.colorButtons.items():
+        for colorButton, attr in list(self.colorButtons.items()):
 #            self.colorButtons.append(colorButton)
             colorButton.colorAttr = attr
 
@@ -407,7 +407,7 @@ class ThemeEditor(QtWidgets.QDialog):
 #        palette, font, dialData, sliderData, comboStyle = theme.data()
         dialStart, dialZero, dialEnd, dialGradient, dialBgd, dialScale, dialNotches, dialIndicator = theme.dialData
         sliderStart, sliderEnd, sliderBgd = theme.sliderData
-        widgetList = self.colorButtons.keys() + [
+        widgetList = list(self.colorButtons.keys()) + [
                 self.fontCombo, self.fontSizeSpin, self.fontBoldChk, self.fontItalicChk, 
                 self.linkDialColorsChk, self.linkSlidersToDialsChk, 
                 self.comboStyleCombo

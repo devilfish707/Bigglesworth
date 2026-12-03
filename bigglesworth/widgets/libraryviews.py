@@ -1,8 +1,9 @@
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 import sys
 import json
-from string import uppercase
+from string import ascii_uppercase as uppercase
 from unidecode import unidecode as _unidecode
 
 from Qt import QtCore, QtGui, QtWidgets
@@ -23,7 +24,7 @@ from bigglesworth.libs import midifile
 def unidecode(text):
     output = ''
     for l in text:
-        if l == u'°':
+        if l == '°':
             output += l
         else:
             output += _unidecode(l)
@@ -112,7 +113,7 @@ class TagsMiniWidget(QtWidgets.QWidget):
 
         currentTags = self.database.getTagsForUidList(uidList)
         inverted = {}
-        for uid, tags in currentTags.items():
+        for uid, tags in list(currentTags.items()):
             for tag in tags:
                 if not tag in inverted:
                     inverted[tag] = [uid]
@@ -480,7 +481,7 @@ class BaseLibraryView(QtWidgets.QTableView):
             event.ignore()
         elif event.mimeData().hasFormat('text/uri-list'):
             data = event.mimeData().data('text/uri-list')
-            urilist = unicode(data).replace('\r', '').strip().split('\n')
+            urilist = str(data).replace('\r', '').strip().split('\n')
 #            if len(urilist) != 1 or urilist[0][-4:] not in ('.syx', '.mid'):
             if urilist[0][-4:] not in ('.syx', '.mid'):
                 event.ignore()
@@ -916,7 +917,7 @@ class BaseLibraryView(QtWidgets.QTableView):
                     dumpToMultiAction.triggered.connect(lambda _, part=part: self.dumpToRequested.emit(uid, part, True))
 
                 menu.addSeparator()
-                deleteAction = menu.addAction(QtGui.QIcon.fromTheme('edit-delete'), u'Delete "{}"'.format(name))
+                deleteAction = menu.addAction(QtGui.QIcon.fromTheme('edit-delete'), 'Delete "{}"'.format(name))
                 deleteAction.setStatusTip('Delete the selected sound from the library and any collection')
                 duplicateAction.setStatusTip('Duplicate the selected sound')
                 if not nameIndex.flags() & QtCore.Qt.ItemIsEditable:
@@ -1032,7 +1033,7 @@ class LibraryTableView(BaseLibraryView):
     def dropEvent(self, event):
         if self.externalFileDropContents:
             data = event.mimeData().data('text/uri-list')
-            uriList = unicode(data).replace('\r', '').strip().split('\n')
+            uriList = str(data).replace('\r', '').strip().split('\n')
             self.importRequested.emit(uriList)
         BaseLibraryView.dropEvent(self, event)
 
@@ -1135,7 +1136,7 @@ class CollectionTableView(BaseLibraryView):
         if y < margin:
             if self.verticalScrollBar().value() > 0:
                 self.autoScrollDelta = -1
-                self.autoScrollTimer.setInterval(150 - (margin - y) * 100 / margin - self.autoScrollAccel)
+                self.autoScrollTimer.setInterval(150 - old_div((margin - y) * 100, margin) - self.autoScrollAccel)
                 if not self.autoScrollTimer.isActive():
                     self.autoScrollAccel = 0
                     self.autoScrollTimer.start()
@@ -1144,7 +1145,7 @@ class CollectionTableView(BaseLibraryView):
         elif y > self.viewport().height() - margin:
             if self.verticalScrollBar().value() < self.verticalScrollBar().maximum():
                 self.autoScrollDelta = 1
-                self.autoScrollTimer.setInterval(150 - (margin - self.viewport().height() + y) * 100 / margin - self.autoScrollAccel)
+                self.autoScrollTimer.setInterval(150 - old_div((margin - self.viewport().height() + y) * 100, margin) - self.autoScrollAccel)
                 if not self.autoScrollTimer.isActive():
                     self.autoScrollAccel = 0
                     self.autoScrollTimer.start()
@@ -1337,7 +1338,7 @@ class CollectionTableView(BaseLibraryView):
 
         elif self.externalFileDropContents:
             data = event.mimeData().data('text/uri-list')
-            uriList = unicode(data).replace('\r', '').strip().split('\n')
+            uriList = str(data).replace('\r', '').strip().split('\n')
             self.importRequested.emit(uriList)
         event.acceptProposedAction()
         QtWidgets.QTableView.dropEvent(self, event)
@@ -1372,7 +1373,7 @@ class CollectionTableView(BaseLibraryView):
                         newUidList.append(uid)
 #                print(newUidList)
                 res = self.database.addSoundsToCollection(
-                    zip(newUidList, targetRows), 
+                    list(zip(newUidList, targetRows)), 
                     self.collection
                     )
 #                print(res)
@@ -1382,11 +1383,11 @@ class CollectionTableView(BaseLibraryView):
                 indexList = iter(targetRows)
                 for uid in uidList:
                     if uid not in duplicates:
-                        uidMap.append((uid, indexList.next()))
+                        uidMap.append((uid, next(indexList)))
                 self.database.addSoundsToCollection(uidMap, self.collection)
         else:
             print('adding duplicate-free')
-            self.database.addSoundsToCollection(zip(uidList, [idx.row() for idx in self.dropSelectionIndexes]), self.collection)
+            self.database.addSoundsToCollection(list(zip(uidList, [idx.row() for idx in self.dropSelectionIndexes])), self.collection)
             print('done!')
 
         self.dropSelectionIndexes = None
@@ -1510,9 +1511,9 @@ class CollectionTableView(BaseLibraryView):
         BaseLibraryView.resizeEvent(self, event)
         if not event.size().isEmpty():
             self.emptyInfoBox.setTextWidth(min(self.viewport().width(), self.preferredInfoBoxWidth))
-            self.emptyInfoBoxHCenter = self.emptyInfoBox.size().width() / 2
+            self.emptyInfoBoxHCenter = old_div(self.emptyInfoBox.size().width(), 2)
             #add a line height to vertically align slightly above than the center
-            self.emptyInfoBoxVCenter = (self.emptyInfoBox.size().height() + self.fontMetrics().height()) / 2
+            self.emptyInfoBoxVCenter = old_div((self.emptyInfoBox.size().height() + self.fontMetrics().height()), 2)
 
 
 class BaseLibraryWidget(QtWidgets.QWidget):

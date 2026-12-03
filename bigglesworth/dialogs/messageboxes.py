@@ -1,4 +1,4 @@
-from string import uppercase
+from string import ascii_uppercase as uppercase
 
 from Qt import QtCore, QtGui, QtWidgets
 
@@ -6,7 +6,7 @@ from Qt import QtCore, QtGui, QtWidgets
 def setButtonData(button, data):
     if not data:
         return
-    elif isinstance(data, (str, unicode)):
+    elif isinstance(data, str):
         button.setText(data)
     elif isinstance(data, QtGui.QIcon):
         button.setIcon(data)
@@ -121,7 +121,7 @@ class AdvancedMessageBox(MessageBoxDetailedHtml):
             self.setStandardButtons(buttons)
         else:
             if isinstance(buttons, dict):
-                for standardButton, data in buttons.items():
+                for standardButton, data in list(buttons.items()):
                     button = self.addButton(standardButton)
                     setButtonData(button, data)
             else:
@@ -133,7 +133,7 @@ class AdvancedMessageBox(MessageBoxDetailedHtml):
                         if len(b) > 1:
                             setButtonData(button, b[1:])
         if checkBox:
-            text = checkBox if isinstance(checkBox, (str, unicode)) else 'Do not show again this message'
+            text = checkBox if isinstance(checkBox, str) else 'Do not show again this message'
             self.checkBox = QtWidgets.QCheckBox(text)
             self.layout().addWidget(self.checkBox, self.layout().rowCount(), 0, 1, self.layout().columnCount())
         else:

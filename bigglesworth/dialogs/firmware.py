@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 from Qt import QtCore, QtGui, QtWidgets
 
 from bigglesworth.libs import midifile
@@ -133,7 +134,7 @@ class Dumper(QtWidgets.QProgressDialog):
             if diff < 5000:
                 eta = 'almost there...'
             else:
-                eta = '{:02}:{:02}'.format(*divmod((diff) / 1000, 60))
+                eta = '{:02}:{:02}'.format(*divmod(old_div((diff), 1000), 60))
             self.setLabelText('{}<br/><br/>Data sent: {}/{}<br/>ETA: {}'.format(
                 self.currentLabel, value, self.maximum(), eta))
 
@@ -217,7 +218,7 @@ class FirmwareDialog(QtWidgets.QDialog):
         isBlofeld = sysex[6:8] == [0x13, 0x0]
         try:
             versionText = ''.join([chr(l) for l in sysex[10:14]]).strip()
-            version = map(int, versionText.split('.'))
+            version = list(map(int, versionText.split('.')))
         except:
             versionText = sysex[10:14]
             version = None
@@ -412,7 +413,7 @@ class FirmwareDialog(QtWidgets.QDialog):
         self.events = iter(events)
 
         tickLength = 60000. / bpm
-        self.tickRatio = tickLength / pattern.resolution
+        self.tickRatio = old_div(tickLength, pattern.resolution)
         pattern.make_ticks_abs()
         lastTime = int(track[-1].tick * self.tickRatio)
         pattern.make_ticks_rel()
@@ -428,7 +429,7 @@ class FirmwareDialog(QtWidgets.QDialog):
         except Exception as e:
             print(e)
         try:
-            event = self.events.next()
+            event = next(self.events)
             #convert from midi sysex data (thus skipping the byte count)
             for index, value in enumerate(event.data):
                 if value & 128:

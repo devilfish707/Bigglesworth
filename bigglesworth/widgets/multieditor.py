@@ -1,12 +1,14 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 import sys, os
 import json
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets, QtSql
+from bigglesworth.compatibility import legacyWheelEvent
 QtCore.pyqtSignal = QtCore.Signal
 
 from frame import Frame, Section
@@ -30,7 +32,7 @@ def _getCssQColorStr(color):
     return 'rgba({},{},{},{:.0f}%)'.format(color.red(), color.green(), color.blue(), color.alphaF() * 100)
 
 def avg(v0, v1):
-    return (v0 + v1) / 2
+    return old_div((v0 + v1), 2)
 
 shadowBrush = QtGui.QColor(128, 128, 128, 128)
 displayBackground = QtGui.QBrush(QtGui.QColor(230, 240, 230))
@@ -215,7 +217,7 @@ class TempoSpinBox(QtWidgets.QSpinBox):
 
     def _wheelEvent(self, event):
         #invert event delta, as it does with spinboxes!
-        newEvent = QtGui.QWheelEvent(event.pos(), event.globalPos(), -event.delta(), event.buttons(), 
+        newEvent = legacyWheelEvent(event.pos(), event.globalPos(), -event.delta(), event.buttons(), 
             event.modifiers(), event.orientation())
         QtWidgets.QComboBox.wheelEvent(self, newEvent)
 
@@ -261,7 +263,7 @@ class Dumper(QtWidgets.QProgressDialog):
             if elapsed < 2000:
                 eta = 'computing'
             else:
-                remaining = int((elapsed / float(index)) * (128 - index) / 1000)
+                remaining = int(old_div((elapsed / float(index)) * (128 - index), 1000))
                 eta = '{} seconds'.format(remaining)
             self.setLabelText('Dumped Multi {} of 128<br/>"{}"<br/><br/>ETA: {}'.format(
                 index, name, eta))
@@ -294,7 +296,7 @@ class TestMidiDevice(QtCore.QObject):
 
     def inputEvent(self, event):
         if event.type == mdSYSEX:
-            newEvent = SysExEvent(event.port, map(int, event.sysex))
+            newEvent = SysExEvent(event.port, list(map(int, event.sysex)))
         else:
             return
         self.midiEvent.emit(newEvent)
@@ -336,7 +338,7 @@ class ProgProxyModel(QtCore.QSortFilterProxyModel):
         data = index.data(role)
         if role == QtCore.Qt.DisplayRole:
             if index.flags() & QtCore.Qt.ItemIsEnabled:
-                data = u'{} {}'.format(index.row() + 1 - self.bank * 128, data)
+                data = '{} {}'.format(index.row() + 1 - self.bank * 128, data)
             else:
                 data = str(index.row() + 1 - self.bank * 128)
         elif role == EmptySlotRole:
@@ -358,14 +360,14 @@ class ColorLineEdit(QtWidgets.QLineEdit):
     editBtnClicked = QtCore.pyqtSignal()
     def __init__(self, *args, **kwargs):
         QtWidgets.QLineEdit.__init__(self, *args, **kwargs)
-        self.editBtn = QtWidgets.QPushButton(u'…', self)
+        self.editBtn = QtWidgets.QPushButton('…', self)
         self.editBtn.setCursor(QtCore.Qt.ArrowCursor)
         self.editBtn.clicked.connect(self.editBtnClicked.emit)
 
     def resizeEvent(self, event):
         size = self.height() - 8
         self.editBtn.resize(size, size)
-        self.editBtn.move(self.width() - size - 4, (self.height() - size) / 2)
+        self.editBtn.move(self.width() - size - 4, old_div((self.height() - size), 2))
 
 
 class PartLabelEditDialog(QtWidgets.QDialog):
@@ -471,7 +473,7 @@ class PartLabelEditDialog(QtWidgets.QDialog):
     def setForegroundColor(self, color=None):
         if not color:
             color = self.defaultForeground
-        elif isinstance(color, (str, unicode)):
+        elif isinstance(color, str):
             color = QtGui.QColor(color)
         self.foregroundColor = color
         palette = self.foregroundEdit.palette()
@@ -490,7 +492,7 @@ class PartLabelEditDialog(QtWidgets.QDialog):
     def setBackgroundColor(self, color=None):
         if not color:
             color = self.defaultBackground
-        elif isinstance(color, (str, unicode)):
+        elif isinstance(color, str):
             color = QtGui.QColor(color)
         self.backgroundColor = color
         palette = self.backgroundEdit.palette()
@@ -613,7 +615,7 @@ class RangeSliderHandle(QtWidgets.QSlider):
         '''.format(
             handleLight=_getCssQColorStr(handleLight), 
             handleDark=_getCssQColorStr(handleDark), 
-            handleColor=_getCssQColorStr(QtGui.QColor.fromRgb(*map(lambda c: avg(*c), zip(handleLight.getRgb(), handleDark.getRgb()))))
+            handleColor=_getCssQColorStr(QtGui.QColor.fromRgb(*[avg(*c) for c in zip(handleLight.getRgb(), handleDark.getRgb())]))
             ))
         self.checkFontColor()
 
@@ -665,7 +667,7 @@ class RangeSliderHandle(QtWidgets.QSlider):
         qp.setFont(font)
         qp.setPen(self.fontColor)
         if self.handleRect.right() + self.handleRect.width() * .5 + self.valueDoc.idealWidth() > self.width():
-            rect = QtCore.QRect(0, 0, self.handleRect.left() - self.handleRect.width() * .5, self.height())
+            rect = QtCore.QRect(0, 0, int(self.handleRect.left() - self.handleRect.width() * .5), self.height())
             qp.drawText(rect, QtCore.Qt.AlignRight|QtCore.Qt.AlignVCenter, self.values[self.value()])
         elif self.value() < self.maximum() - 4:
             rect = self.rect().adjusted(self.handleRect.right() + self.handleRect.width() * .5, 0, 0, 0)
@@ -978,11 +980,11 @@ class ComboArrow(QtWidgets.QWidget):
         self.setFixedSize(QtCore.QSize(contentSize, contentSize))
         width = contentSize * .8
         top = width * .4
-        left = (contentSize - width) / 2
+        left = old_div((contentSize - width), 2)
         self.arrow = QtGui.QPolygonF([
             QtCore.QPointF(left, top), 
             QtCore.QPointF(left + width, top), 
-            QtCore.QPointF(left + width / 2, top + width / 2), 
+            QtCore.QPointF(left + old_div(width, 2), top + old_div(width, 2)), 
         ])
 
     def paintEvent(self, event):
@@ -1591,7 +1593,7 @@ class RangeEditor(QtWidgets.QWidget):
                 for index, label in enumerate(self.labels):
                     if y > label.geometry().y():
                         continue
-                    dropTarget = QtCore.QRect(0, max(0, label.y() - spacing / 2), stripWidth, spacing)
+                    dropTarget = QtCore.QRect(0, max(0, label.y() - old_div(spacing, 2)), stripWidth, spacing)
                     index -= 1
                     break
                 else:
@@ -1611,10 +1613,10 @@ class RangeEditor(QtWidgets.QWidget):
                     if index == 15:
                         dropTarget.moveBottom(bottom - 1)
                     else:
-                        dropTarget.moveTop(self.labels[index + 1].y() - spacing / 2)
+                        dropTarget.moveTop(self.labels[index + 1].y() - old_div(spacing, 2))
                 else:
                     index -= 1
-                    dropTarget = QtCore.QRect(0, max(0, label.y() - spacing / 2), stripWidth, spacing)
+                    dropTarget = QtCore.QRect(0, max(0, label.y() - old_div(spacing, 2)), stripWidth, spacing)
 
             self.dropTargetWidget.setGeometry(dropTarget)
             self.dropTargetWidget.setVisible(True)
@@ -2407,7 +2409,7 @@ class ChannelPageWidget(QtWidgets.QWidget):
                 for index, strip in enumerate(self.strips):
                     if x > strip.geometry().x():
                         continue
-                    dropTarget = QtCore.QRect(max(0, strip.x() - spacing / 2), 0, spacing, strip.height())
+                    dropTarget = QtCore.QRect(max(0, strip.x() - old_div(spacing, 2)), 0, spacing, strip.height())
                     index -= 1
                     break
                 else:
@@ -2426,10 +2428,10 @@ class ChannelPageWidget(QtWidgets.QWidget):
                     if index == 15:
                         dropTarget.moveRight(self.width() - 1)
                     else:
-                        dropTarget.moveLeft(self.strips[index + 1].x() - spacing / 2)
+                        dropTarget.moveLeft(self.strips[index + 1].x() - old_div(spacing, 2))
                 else:
                     index -= 1
-                    dropTarget = QtCore.QRect(max(0, strip.x() - spacing / 2), 0, self.layout().spacing(), strip.height())
+                    dropTarget = QtCore.QRect(max(0, strip.x() - old_div(spacing, 2)), 0, self.layout().spacing(), strip.height())
 
             self.dropTargetWidget.setGeometry(dropTarget)
             self.dropTargetWidget.setVisible(True)
@@ -2545,7 +2547,7 @@ class MultiEditor(QtWidgets.QWidget):
         self.main = QtWidgets.QApplication.instance()
         self.settings = QtCore.QSettings()
 
-        self.stateIcons = {state: QtGui.QIcon.fromTheme(iconName) for state, iconName in iconNames.items()}
+        self.stateIcons = {state: QtGui.QIcon.fromTheme(iconName) for state, iconName in list(iconNames.items())}
 
         if __name__ == '__main__':
             from bigglesworth.multi import FakeBlofeldDB
@@ -2623,7 +2625,7 @@ class MultiEditor(QtWidgets.QWidget):
 
         for subMulti in range(8):
             start = subMulti * 16
-            multiRange = range(start, start + 16)
+            multiRange = list(range(start, start + 16))
             title = 'Multi {}-{}'.format(multiRange[0] + 1, multiRange[-1] + 1)
 
             saveSubMenu = self.saveMenu.addMenu(title)
@@ -2811,7 +2813,7 @@ class MultiEditor(QtWidgets.QWidget):
             index = action.data()
             if self.currentMultiSet.exists(index):
                 multi = self.currentMultiSet[index]
-                action.setText(u'{} - {}'.format(index + 1, multi.name))
+                action.setText('{} - {}'.format(index + 1, multi.name))
                 if index == current:
                     action.setIcon(QtGui.QIcon.fromTheme('checkbox'))
                     setBold(action)
@@ -2829,7 +2831,7 @@ class MultiEditor(QtWidgets.QWidget):
         current = self.slotSpin.value() - 1
         existing = set(self.currentMultiSet.existingIndexes())
         for m, menu in enumerate(self.saveSubMenus):
-            multiRange = range(m * 16, (m + 1) * 16)
+            multiRange = list(range(m * 16, (m + 1) * 16))
             icon = self.menuCheckedIcons[current in multiRange]
             menu.menuAction().setIcon(icon)
             title = 'Multi {}-{}'.format(multiRange[0] + 1, multiRange[-1] + 1)
@@ -2856,7 +2858,7 @@ class MultiEditor(QtWidgets.QWidget):
                 multiSet = self.cachedSets[collection] = MultiSetObjectFromDB(collection)
             count = multiSet.count()
             if count:
-                title = u'{} ({})'.format(collection, count)
+                title = '{} ({})'.format(collection, count)
             else:
                 title = collection
             menu = self.saveMenu.addMenu(QtGui.QIcon.fromTheme(iconName), title)
@@ -2875,7 +2877,7 @@ class MultiEditor(QtWidgets.QWidget):
         multiSet = self.cachedSets[collection]
         for subMulti in range(8):
             start = subMulti * 16
-            multiRange = range(start, start + 16)
+            multiRange = list(range(start, start + 16))
             subMenu = menu.addMenu('')
             title = 'Multi {}-{}'.format(multiRange[0] + 1, multiRange[-1] + 1)
             count = 0
@@ -2886,14 +2888,14 @@ class MultiEditor(QtWidgets.QWidget):
                 if multiSet.exists(index):
                     count += 1
                     multi = multiSet[index]
-                    action.setText(u'{} - {}'.format(index + 1, multi.name))
+                    action.setText('{} - {}'.format(index + 1, multi.name))
                     action.setIcon(self.stateIcons[multi.status])
                 else:
-                    action.setText(u'{} - Empty slot'.format(index + 1))
+                    action.setText('{} - Empty slot'.format(index + 1))
                     action.setIcon(self.stateIcons[Init])
                     setItalic(action)
             if count:
-                subMenu.setTitle(u'{} ({})'.format(title, count))
+                subMenu.setTitle('{} ({})'.format(title, count))
             else:
                 subMenu.setTitle(title)
             setItalic(subMenu.menuAction(), not count)
@@ -2907,7 +2909,7 @@ class MultiEditor(QtWidgets.QWidget):
             current = self.currentMulti.index
             existing = set(self.currentMultiSet.existingIndexes())
             for m, menuAction in enumerate(self.sender().actions()):
-                multiRange = range(m * 16, (m + 1) * 16)
+                multiRange = list(range(m * 16, (m + 1) * 16))
                 icon = self.menuCheckedIcons[current in multiRange]
                 menuAction.setIcon(icon)
                 title = 'Multi {}-{}'.format(multiRange[0] + 1, multiRange[-1] + 1)
@@ -2977,13 +2979,13 @@ class MultiEditor(QtWidgets.QWidget):
 #            if res == QtWidgets.QMessageBox.Save
 
         if not ignoreEdited and self.currentMultiSet and self.currentMultiSet.collection is None and not self.currentMultiSet.isClean():
-            changed = ', '.join(u'{} ({})'.format(multi.index + 1, multi.name) for multi in self.currentMultiSet.dirtyList())
+            changed = ', '.join('{} ({})'.format(multi.index + 1, multi.name) for multi in self.currentMultiSet.dirtyList())
             if AdvancedMessageBox(self, 'Unsaved Multis', 
                 'Some Multis have been edited.<br/>'
                 'Multi sets can only be linked to collections, but no collection was set prior editing.<br/>'
                 'If you proceed by clicking "Discard" all modified data will be lost.<br/>'
                 'Press "Cancel" to keep the current data and save it to existing collections.', 
-                detailed=u'The following Multis have been edited:<br/><br/>' + changed, 
+                detailed='The following Multis have been edited:<br/><br/>' + changed, 
                 buttons=AdvancedMessageBox.Discard|AdvancedMessageBox.Cancel, 
                 icon=AdvancedMessageBox.Warning, 
                 ).exec_() != AdvancedMessageBox.Discard:
@@ -3067,19 +3069,19 @@ class MultiEditor(QtWidgets.QWidget):
     def showMultiBrowser(self):
         #TODO: controlla tutti i multi non clean!
         if self.currentCollection is None and not self.currentMultiSet.isClean():
-            changed = ', '.join(u'{} ({})'.format(multi.index + 1, multi.name) for multi in self.currentMultiSet.dirtyList())
+            changed = ', '.join('{} ({})'.format(multi.index + 1, multi.name) for multi in self.currentMultiSet.dirtyList())
             if AdvancedMessageBox(self, 'Unsaved Multis', 
                 'Some Multis have been edited.<br/>'
                 'Multi sets can only be linked to collections, but no collection was set prior editing.<br/>'
                 'If you proceed by clicking "Discard" and decide to open another Multi from the management '
                 'dialog, all modified data will be lost.<br/>'
                 'Press "Cancel" to keep the current data and save it to existing collections.', 
-                detailed=u'The following Multis have been edited:<br/><br/>' + changed, 
+                detailed='The following Multis have been edited:<br/><br/>' + changed, 
                 buttons=AdvancedMessageBox.Discard|AdvancedMessageBox.Cancel, 
                 icon=AdvancedMessageBox.Warning, 
                 ).exec_() != AdvancedMessageBox.Discard:
                     return
-        for multiSet in self.cachedSets.values():
+        for multiSet in list(self.cachedSets.values()):
             if not multiSet.isClean():
                 print('u{} NOT CLEAN!'.format(multiSet.collection))
         dialog = MultiBrowser(self, self.currentCollection)
@@ -3358,13 +3360,13 @@ class MultiEditor(QtWidgets.QWidget):
         if source < target:
             for strip in range(source + 1, target + 1):
                 sourceData.append(self.strips[strip].getData())
-            for strip, data in zip(range(source, target), sourceData):
+            for strip, data in zip(list(range(source, target)), sourceData):
                 self.setPartData(strip, data)
             self.setPartData(target, targetData)
         else:
             for strip in range(target + 1, source):
                 sourceData.append(self.strips[strip].getData())
-            for strip, data in zip(range(target + 2, source + 1), sourceData):
+            for strip, data in zip(list(range(target + 2, source + 1)), sourceData):
                 self.setPartData(strip, data)
             self.setPartData(target + 1, targetData)
 

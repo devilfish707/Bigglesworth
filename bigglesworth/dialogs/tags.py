@@ -1,5 +1,6 @@
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 import json
 from unidecode import unidecode as _unidecode
 
@@ -12,7 +13,7 @@ from bigglesworth.widgets.filters import FilterTagsEdit
 def unidecode(text):
     output = ''
     for l in text:
-        if l == u'°':
+        if l == '°':
             output += l
         else:
             output += _unidecode(l)
@@ -116,7 +117,7 @@ class TagsDialog(QtWidgets.QDialog):
         if not self.applyBtn.isEnabled():
             return
         renamed = {}
-        for index, (oldTag, newTag) in self.tagsView.renamed.items():
+        for index, (oldTag, newTag) in list(self.tagsView.renamed.items()):
             if index in self.tagsView.deleted:
                 continue
             renamed[oldTag] = newTag
@@ -142,7 +143,7 @@ class TagsDialog(QtWidgets.QDialog):
         for row in range(self.tagsView.model().rowCount()):
             self.tagsView.setRowHidden(row, False)
 
-        for uid, tags in affected.items():
+        for uid, tags in list(affected.items()):
             tags = (set(tags) | deleted) ^ deleted
             tags = sorted([renamed.get(tag, tag) for tag in tags])
             query.prepare('UPDATE reference SET tags=:tags WHERE uid=:uid')
@@ -253,14 +254,14 @@ class ColorLineEdit(QtWidgets.QLineEdit):
     editBtnClicked = QtCore.pyqtSignal()
     def __init__(self, *args, **kwargs):
         QtWidgets.QLineEdit.__init__(self, *args, **kwargs)
-        self.editBtn = QtWidgets.QPushButton(u'…', self)
+        self.editBtn = QtWidgets.QPushButton('…', self)
         self.editBtn.setCursor(QtCore.Qt.ArrowCursor)
         self.editBtn.clicked.connect(self.editBtnClicked.emit)
 
     def resizeEvent(self, event):
         size = self.height() - 8
         self.editBtn.resize(size, size)
-        self.editBtn.move(self.width() - size - 4, (self.height() - size) / 2)
+        self.editBtn.move(self.width() - size - 4, old_div((self.height() - size), 2))
 
 
 class TagEditDialog(QtWidgets.QDialog):
@@ -367,7 +368,7 @@ class TagEditDialog(QtWidgets.QDialog):
     def setForegroundColor(self, color=None):
         if not color:
             color = self.defaultForeground
-        elif isinstance(color, (str, unicode)):
+        elif isinstance(color, str):
             color = QtGui.QColor(color)
         self.foregroundColor = color
         palette = self.foregroundEdit.palette()
@@ -386,7 +387,7 @@ class TagEditDialog(QtWidgets.QDialog):
     def setBackgroundColor(self, color=None):
         if not color:
             color = self.defaultBackground
-        elif isinstance(color, (str, unicode)):
+        elif isinstance(color, str):
             color = QtGui.QColor(color)
         self.backgroundColor = color
         palette = self.backgroundEdit.palette()
@@ -420,7 +421,7 @@ class DeleteDelegate(QtWidgets.QStyledItemDelegate):
         if not index.flags() & QtCore.Qt.ItemIsEnabled:
             return
         iconSize = option.decorationSize.width()
-        iconRect = QtCore.QRect((option.rect.width() - iconSize) / 2, (option.rect.height() - iconSize) / 2, iconSize, iconSize)
+        iconRect = QtCore.QRect(old_div((option.rect.width() - iconSize), 2), old_div((option.rect.height() - iconSize), 2), iconSize, iconSize)
         qp.save()
         qp.translate(option.rect.x(), option.rect.y())
         qp.drawPixmap(iconRect, self.delIcon.pixmap(iconSize, iconSize))
@@ -456,7 +457,7 @@ class TagTableValidator(QtGui.QValidator):
         if not text or len(text) > 32 and not set(text).issubset(validChars):
             return self.Intermediate, text, pos
         res = self.model.match(self.model.index(0, 0), QtCore.Qt.DisplayRole, text, hits=-1, flags=QtCore.Qt.MatchFixedString)
-        res = list(filter(lambda index: index.row() != self.current.row() and index.flags() & QtCore.Qt.ItemIsEnabled, res))
+        res = list([index for index in res if index.row() != self.current.row() and index.flags() & QtCore.Qt.ItemIsEnabled])
         if not res and text.lstrip() == text:
             return self.Acceptable, text, pos
         return self.Intermediate, text, pos
@@ -473,7 +474,7 @@ class TagNameDelegate(QtWidgets.QStyledItemDelegate):
         if not text:
             return
         res = model.match(model.index(0, 0), QtCore.Qt.DisplayRole, text, hits=-1, flags=QtCore.Qt.MatchFixedString)
-        res = list(filter(lambda idx: idx.row() != index.row() and idx.flags() & QtCore.Qt.ItemIsEnabled, res))
+        res = list([idx for idx in res if idx.row() != index.row() and idx.flags() & QtCore.Qt.ItemIsEnabled])
         if not res:
             QtWidgets.QStyledItemDelegate.setModelData(self, editor, model, index)
             return

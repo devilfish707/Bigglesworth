@@ -88,7 +88,7 @@ class StackedWidget(QtWidgets.QWidget):
     @animationDuration.setter
     def animationDuration(self, duration):
         self._animationDuration = duration
-        for animation in self.animations.values():
+        for animation in list(self.animations.values()):
             animation.setDuration(duration)
 
     @QtCore.pyqtProperty(int)

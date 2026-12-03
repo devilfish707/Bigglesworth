@@ -1,6 +1,7 @@
+from bigglesworth.py3compat import old_div
 import os
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets
 
@@ -444,7 +445,7 @@ class AddAutomationDialog(QtWidgets.QDialog):
 
         self.mappingCombo.addItem(QtGui.QIcon.fromTheme('blofeld-b'), 'Blofeld')
         self.mappingCombo.setItemData(0, 'Blofeld')
-        for mappingName in Mappings.keys():
+        for mappingName in list(Mappings.keys()):
             if mappingName == 'Blofeld':
                 continue
             self.mappingCombo.addItem(mappingName)
@@ -663,7 +664,7 @@ class TempoEditDialog(QtWidgets.QDialog):
         elif elapsed > 2000:
             self.tempoEdit.setValue(30)
         else:
-            self.tempoEdit.setValue(60000 / elapsed)
+            self.tempoEdit.setValue(old_div(60000, elapsed))
         self.tapTimer.start()
 
     def exec_(self):

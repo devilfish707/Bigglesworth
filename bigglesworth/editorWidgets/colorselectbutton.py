@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 
+from bigglesworth.py3compat import old_div
 from Qt import QtCore, QtGui, QtWidgets
 import metawidget
 
@@ -149,7 +150,7 @@ _svgColors = {
 _colors = _baseColors.copy()
 _colors.update(_svgColors)
 
-_RED, _GREEN, _BLUE, _ALPHA = range(4)
+_RED, _GREEN, _BLUE, _ALPHA = list(range(4))
 _components = {
     _RED: QtCore.Qt.red, 
     _GREEN: QtCore.Qt.darkGreen, 
@@ -165,8 +166,8 @@ def setBold(item, bold=True):
     font.setBold(bold)
     item.setFont(font)
 
-_baseColorsByRgb = sorted(_baseColors.items(), key=lambda kv: _getBitColor(*kv[0]))
-_svgColorsByRgb = sorted(_svgColors.items(), key=lambda kv: _getBitColor(*kv[0]))
+_baseColorsByRgb = sorted(list(_baseColors.items()), key=lambda kv: _getBitColor(*kv[0]))
+_svgColorsByRgb = sorted(list(_svgColors.items()), key=lambda kv: _getBitColor(*kv[0]))
 
 class ColorMenu(QtWidgets.QMenu):
     def __init__(self, parent=None):
@@ -266,7 +267,7 @@ class ColorSelectButton(QtWidgets.QPushButton):
         except:
             self.colorName = ''
             self.labelPaintFunc = self.labelPaintRgb
-        self.components = {c:v for c, v in zip(range(4), (r, g, b, a))}
+        self.components = {c:v for c, v in zip(list(range(4)), (r, g, b, a))}
         self.setToolTip('''
             <font color="red">&#9632;</font> {red}
             <font color="green">&#9632;</font> {green}
@@ -320,7 +321,7 @@ class ColorSelectButton(QtWidgets.QPushButton):
         qp.translate(.5, .5)
         rect = self.style().subElementRect(self.style().SE_PushButtonContents, option, self)
         iconSize = rect.height() * .7
-        halfSize = iconSize / 2
+        halfSize = old_div(iconSize, 2)
         if self._showText:
             qp.save()
             qp.translate(halfSize, rect.center().y())
@@ -340,7 +341,7 @@ class ColorSelectButton(QtWidgets.QPushButton):
         componentSize = option.fontMetrics.size(QtCore.Qt.TextSingleLine, '255 ')
         componentRect = QtCore.QRectF(0, 0, componentSize.width(), self.height())
         qp.translate(delta, 0)
-        for c, v in self.components.items():
+        for c, v in list(self.components.items()):
             qp.setPen(_components[c])
             qp.drawText(componentRect, QtCore.Qt.AlignCenter, str(v))
             qp.translate(componentSize.width(), 0)

@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 import sys
 from Qt import QtCore, QtGui, QtWidgets, QtSql
 
@@ -172,7 +173,7 @@ class LibraryTabBar(DroppableTabBar):
             iconPixmap = icon.pixmap(iconSize)
             if iconPixmap.width() != iconSize:
                 iconPixmap = iconPixmap.scaledToWidth(iconSize, QtCore.Qt.SmoothTransformation)
-            qp.drawPixmap(QtCore.QRect(4, rect.center().y() - iconSize / 2, iconSize, iconSize), iconPixmap, iconPixmap.rect())
+            qp.drawPixmap(QtCore.QRect(4, rect.center().y() - old_div(iconSize, 2), iconSize, iconSize), iconPixmap, iconPixmap.rect())
         else:
             left = 0
         qp.setPen(palette.color(palette.WindowText))
@@ -336,10 +337,10 @@ class BaseTabWidget(QtWidgets.QTabWidget):
             self.settings.beginGroup('CollectionIcons')
             icon = QtGui.QIcon.fromTheme(self.settings.value(name, ''))
             self.settings.endGroup()
-        if widget.collection not in [None] + factoryPresetsNamesDict.keys():
+        if widget.collection not in [None] + list(factoryPresetsNamesDict.keys()):
             widget.fullDumpCollectionToBlofeldRequested.connect(self.fullDumpCollectionToBlofeldRequested)
             widget.fullDumpBlofeldToCollectionRequested.connect(self.fullDumpBlofeldToCollectionRequested)
-        elif widget.collection in factoryPresetsNamesDict.keys():
+        elif widget.collection in list(factoryPresetsNamesDict.keys()):
             widget.fullDumpCollectionToBlofeldRequested.connect(self.fullDumpCollectionToBlofeldRequested)
         if not icon.isNull():
             self.setTabIcon(index, icon)

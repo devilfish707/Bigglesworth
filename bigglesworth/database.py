@@ -1,5 +1,6 @@
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 import sys
 import string
 import uuid
@@ -48,7 +49,7 @@ def splitter(uidList, limit=500):
         delta += 1
         splitList = uidList[limit * delta: limit * (delta + 1)]
 
-validColRegex = re.compile('^[ !#(),\/0-9<=>@A-Z[\]^_a-z{|}~]*$')
+validColRegex = re.compile(r'^[ !#(),\/0-9<=>@A-Z[\]^_a-z{|}~]*$')
 
 def getValidUniqueColumns(columns):
     newColumns = []
@@ -58,7 +59,7 @@ def getValidUniqueColumns(columns):
         if validColRegex.match(col) and col not in newColumns:
             newColumns.append(col)
             continue
-        newName = ''.join('_' if c in u'"%&\'+-.:;?`°' else c for c in col)
+        newName = ''.join('_' if c in '"%&\'+-.:;?`°' else c for c in col)
         if not newName in newColumns:
             newColumns.append(newName)
             continue
@@ -150,7 +151,7 @@ class BlofeldDB(QtCore.QObject):
                     elapsed = backupFile.lastModified().msecsTo(QtCore.QDateTime.currentDateTime())
                     if elapsed > self.backupTimer.interval():
                         elapsed = self.main.startTimer.elapsed()
-                    next = int((self.backupTimer.interval() - elapsed) / 60000)
+                    next = int(old_div((self.backupTimer.interval() - elapsed), 60000))
                     backupInfo += '<br/>&nbsp;&nbsp;Next backup in {} minute{}'.format(
                         next if next > 1 else 'less than a', 's' if next > 1 else '')
             else:
@@ -431,8 +432,8 @@ class BlofeldDB(QtCore.QObject):
                                     break
                     else:
                         self.sql.commit()
-                        self.logger.append(LogDebug, u'Collection "{}" successfully resized'.format(collection))
-                        fixes.append(u'Collection "{}" resized'.format(collection))
+                        self.logger.append(LogDebug, 'Collection "{}" successfully resized'.format(collection))
+                        fixes.append('Collection "{}" resized'.format(collection))
                 elif len(set(items)) != count:
                     self.dbErrorLog('Duplicate indexes found in "{}", purging'.format(collection), logLevel=LogWarning)
                     indexes = set()
@@ -450,7 +451,7 @@ class BlofeldDB(QtCore.QObject):
                             break
                     else:
                         self.logger.append(LogDebug, 'Collection "{}" successfully fixed'.format(collection))
-                        fixes.append(u'Duplicate indexes fixed for collection "{}"'.format(collection))
+                        fixes.append('Duplicate indexes fixed for collection "{}"'.format(collection))
                 elif collection in factoryPresets and count < 1024:
                     self.logger.append(LogWarning, 'Factory "{}" is missing sounds, fixing.'.format(collection), 
                         extMessage='{} missing'.format(1024 - count))
@@ -486,9 +487,9 @@ class BlofeldDB(QtCore.QObject):
             for l in range(32, 127):
                 self.query.prepare(prepareStr)
                 self.query.bindValue(':id', l)
-                self.query.bindValue(':char', unichr(l))
+                self.query.bindValue(':char', chr(l))
                 self.query.exec_()
-            self.query.exec_(u'INSERT INTO ascii(id, char) VALUES(127, "°")')
+            self.query.exec_('INSERT INTO ascii(id, char) VALUES(127, "°")')
             self.query.exec_('PRAGMA journal_mode=DELETE')
 
         self.logger.append(LogDebug, 'Checking tags table')
@@ -781,7 +782,7 @@ class BlofeldDB(QtCore.QObject):
             data.append(stream.readQVariant())
 
         root = ET.fromstring(rawXml)
-        if root.tag != 'Bigglesworth' and not 'WaveTableData' in root.getchildren():
+        if root.tag != 'Bigglesworth' and not 'WaveTableData' in list(root):
             return
         typeElement = root.find('WaveTableData')
         iterData = iter(data)
@@ -793,7 +794,7 @@ class BlofeldDB(QtCore.QObject):
             byteArray = QtCore.QByteArray()
             stream = QtCore.QDataStream(byteArray, QtCore.QIODevice.WriteOnly)
             stream.writeInt(waveCount)
-            stream.writeQVariant(iterData.next())
+            stream.writeQVariant(next(iterData))
 
             wavetableMap[slot] = byteArray
 
@@ -873,7 +874,7 @@ class BlofeldDB(QtCore.QObject):
         insertStr = tempPre + 'name, groups) ' + tempPost + ':name, :groups)'
         updateStr += 'groups=:groups WHERE name=:name'
         self.sql.transaction()
-        for name, (groups, valueList) in templates.items():
+        for name, (groups, valueList) in list(templates.items()):
             print('cerco', name)
             self.query.exec_('SELECT name FROM templates WHERE name="{}"'.format(name))
             if self.query.next():
@@ -920,7 +921,7 @@ class BlofeldDB(QtCore.QObject):
         else:
             refPrepare = 'INSERT INTO reference(uid, tags) VALUES(:uid, :tags)'
         self.sql.transaction()
-        for index, data in dataDict.items():
+        for index, data in list(dataDict.items()):
             exists = False
             if collection:
                 if overwrite:
@@ -979,7 +980,7 @@ class BlofeldDB(QtCore.QObject):
 
     def addRawSoundData(self, data, collection=None, index=None, targetUid=None):
         self.logger.append(LogDebug, 'Adding raw data to library')
-        if isinstance(targetUid, (str, unicode)):
+        if isinstance(targetUid, str):
             uid = targetUid
             soundsPrepare = 'UPDATE sounds SET '
             soundsPrepare += ', '.join(['{p}=:{p}'.format(p=p) for p in soundsColumns])
@@ -1002,7 +1003,7 @@ class BlofeldDB(QtCore.QObject):
             self.dbErrorLog('Error importing sound to library', extMessage=(collection, index, targetUid))
             return False
 #        print('targetUid', targetUid)
-        if not isinstance(targetUid, (str, unicode)):
+        if not isinstance(targetUid, str):
             if collection:
                 self.query.exec_('UPDATE reference SET "{c}" = NULL WHERE "{c}" = {i}'.format(c=collection, i=index))
                 self.query.prepare('INSERT INTO reference(uid, tags, "{}") VALUES(:uid, :tags, :location)'.format(collection))
@@ -1046,9 +1047,9 @@ class BlofeldDB(QtCore.QObject):
             self.dbErrorLog('Error getting sound data from uid', extMessage=uid)
             return False
         self.query.first()
-        if not isinstance(self.query.value(0), (int, long)):
+        if not isinstance(self.query.value(0), int):
             return False
-        return map(int, [self.query.value(v) for v in range(len(validParameterList if onlyValid else parameterList))])
+        return list(map(int, [self.query.value(v) for v in range(len(validParameterList if onlyValid else parameterList))]))
 
     def getIndexesFromUidList(self, uidList, collection):
         if not self.query.exec_('SELECT "{}" FROM reference WHERE {}'.format(
@@ -1080,7 +1081,7 @@ class BlofeldDB(QtCore.QObject):
         indexes = []
         while self.query.next():
             value = self.query.value(0)
-            if isinstance(value, (int, long)):
+            if isinstance(value, int):
                 indexes.append(int(value))
         if len(set(indexes)) != len(indexes):
             print('WARNING: duplicate indexes in collection', collection)
@@ -1183,7 +1184,7 @@ class BlofeldDB(QtCore.QObject):
         self.query.first()
         collections = []
         for c in range(2, self.query.record().count()):
-            if isinstance(self.query.value(c), (int, long)):
+            if isinstance(self.query.value(c), int):
                 collection = c - 2
                 if collection <= 2 and ignorePresets:
                     continue
@@ -1295,7 +1296,7 @@ class BlofeldDB(QtCore.QObject):
                     tags.append(newName)
                     uidDict[self.query.value(0)] = sorted(tags)
 
-            for uid, tags in uidDict.items():
+            for uid, tags in list(uidDict.items()):
                 self.query.prepare('UPDATE reference SET tags=:tags WHERE uid=:uid')
                 self.query.bindValue(':uid', uid)
                 self.query.bindValue(':tags', json.dumps(tags))
@@ -1330,7 +1331,7 @@ class BlofeldDB(QtCore.QObject):
                 tags.remove(tag)
                 uidDict[self.query.value(0)] = sorted(tags)
 
-        for uid, tags in uidDict.items():
+        for uid, tags in list(uidDict.items()):
             self.query.prepare('UPDATE reference SET tags=:tags WHERE uid=:uid')
             self.query.bindValue(':uid', uid)
             self.query.bindValue(':tags', json.dumps(tags))
@@ -1340,7 +1341,7 @@ class BlofeldDB(QtCore.QObject):
                 return
 
         if not self.sql.commit():
-            self.dbErrorLog('Error finalizing tag updates', extMessage=(tags, uidDict.keys()))
+            self.dbErrorLog('Error finalizing tag updates', extMessage=(tags, list(uidDict.keys())))
             return
 
         res = self.tagsModel.match(self.tagsModel.index(0, 0), QtCore.Qt.DisplayRole, tag, flags=QtCore.Qt.MatchExactly)
@@ -1351,16 +1352,16 @@ class BlofeldDB(QtCore.QObject):
         return self.tagsModel.submitAll()
 
     def createCollection(self, name, source=None, iconName=None, initBanks=None):
-        if not self.query.exec_(u'ALTER TABLE reference ADD COLUMN "{}" int'.format(name)):
+        if not self.query.exec_('ALTER TABLE reference ADD COLUMN "{}" int'.format(name)):
             self.dbErrorLog('Error creating collection', extMessage=(name))
             return False
         if source:
             if source not in factoryPresets:
-                if not self.query.exec_(u'UPDATE reference SET "{}" = "{}"'.format(name, source)):
+                if not self.query.exec_('UPDATE reference SET "{}" = "{}"'.format(name, source)):
                     self.dbErrorLog('Error creating collection from source', extMessage=(name, source))
                     return False
             else:
-                self.query.exec_(u'SELECT uid FROM reference WHERE {0} IS NOT NULL ORDER BY {0} ASC'.format(source))
+                self.query.exec_('SELECT uid FROM reference WHERE {0} IS NOT NULL ORDER BY {0} ASC'.format(source))
                 uidList = []
                 while self.query.next():
                     uidList.append(self.query.value(0))
@@ -1552,9 +1553,9 @@ class BlofeldDB(QtCore.QObject):
                     self.sql.rollback()
                     return False
                 self.query.first()
-                if isinstance(self.query.value(0), (int, long)) or \
-                    isinstance(self.query.value(1), (int, long)) or \
-                    isinstance(self.query.value(2), (int, long)):
+                if isinstance(self.query.value(0), int) or \
+                    isinstance(self.query.value(1), int) or \
+                    isinstance(self.query.value(2), int):
                         #manual duplicate for performance
     #                    uid = self.duplicateSound(uid, rename=False)
                         reader.prepare(prepareStr)
@@ -1682,7 +1683,7 @@ class BlofeldDB(QtCore.QObject):
         newUidList = [self.duplicateSound(uid) for uid in uidList]
         first = min(found + [target])
         last = max(found + [target - 1])
-        oldUidList = {k:v for k, v in dataMap.items() if first <= k <= last and v is not None}
+        oldUidList = {k:v for k, v in list(dataMap.items()) if first <= k <= last and v is not None}
         if target <= first:
             for pos, uid in enumerate(newUidList, target):
                 if not self.query.exec_('UPDATE reference SET "{}" = {} WHERE uid = "{}"'.format(collection, pos, uid)):
@@ -1765,13 +1766,13 @@ class BlofeldDB(QtCore.QObject):
             for s in sorted(moving):
                 if moving[s] in uidList:
                     continue
-                nextOld = iterSourceRows.next()
+                nextOld = next(iterSourceRows)
                 while nextOld in moving:
-                    nextOld = iterSourceRows.next()
+                    nextOld = next(iterSourceRows)
                 finalLayout[nextOld] = moving[s]
 
             self.sql.transaction()
-            for l, uid in finalLayout.items():
+            for l, uid in list(finalLayout.items()):
                 if not self.query.exec_('UPDATE reference SET "{c}" = {l} WHERE uid = "{u}"'.format(
                     c=collection, 
                     l=l, 
@@ -1782,7 +1783,7 @@ class BlofeldDB(QtCore.QObject):
                         return
             self.sql.commit()
         else:
-            print(sourceRows.keys())
+            print(list(sourceRows.keys()))
             print(targetRows)
             return
         self.collections[collection].query().exec_()
@@ -1799,11 +1800,11 @@ class BlofeldDB(QtCore.QObject):
                 #selection is sequential and we ignore insertions just before or after it
                 return
         if target <= firstSource:
-            affected = range(target, lastSource + 1)
+            affected = list(range(target, lastSource + 1))
         elif target >= lastSource:
-            affected = range(firstSource, target)
+            affected = list(range(firstSource, target))
         else:
-            affected = range(firstSource, lastSource + 1)
+            affected = list(range(firstSource, lastSource + 1))
         self.query.exec_('SELECT "{c}", uid FROM reference WHERE "{c}" IN ({l})'.format(
             c=collection, 
             l=', '.join(str(l) for l in affected if l not in sourceRows)
@@ -1816,14 +1817,14 @@ class BlofeldDB(QtCore.QObject):
                 moving[r] = None
         finalLayout = {}
         if target <= firstSource:
-            for l, uid in zip(range(target, len(uidList) + target), uidList):
+            for l, uid in zip(list(range(target, len(uidList) + target)), uidList):
                 finalLayout[l] = uid
-            for m, t in zip(sorted(moving), range(target + len(uidList), max(affected) + 1)):
+            for m, t in zip(sorted(moving), list(range(target + len(uidList), max(affected) + 1))):
                 finalLayout[t] = moving[m]
         elif target > lastSource:
-            for m, t in zip(sorted(moving), range(min(affected), target)):
+            for m, t in zip(sorted(moving), list(range(min(affected), target))):
                 finalLayout[t] = moving[m]
-            for l, uid in zip(range(target - len(uidList), target + 1), uidList):
+            for l, uid in zip(list(range(target - len(uidList), target + 1)), uidList):
                 finalLayout[l] = uid
         else:
             #we don't need this right now, but might come useful whenever we add extended selections
@@ -1842,9 +1843,9 @@ class BlofeldDB(QtCore.QObject):
             iterUid = iter(uidList)
             target = firstSource + delta
             for t in range(target, target + len(uidList)):
-                finalLayout[t] = iterUid.next()
+                finalLayout[t] = next(iterUid)
         self.sql.transaction()
-        for l, uid in finalLayout.items():
+        for l, uid in list(finalLayout.items()):
             if not uid:
                 continue
             if not self.query.exec_('UPDATE reference SET "{c}" = {l} WHERE uid = "{u}"'.format(
@@ -1862,7 +1863,7 @@ class BlofeldDB(QtCore.QObject):
 
     def updateCollections(self, renamed, deleted):
         print('renamed:', renamed, 'deleted', deleted)
-        for newName, oldName in renamed.items():
+        for newName, oldName in list(renamed.items()):
             if oldName in deleted:
                 continue
             print('rinomino', oldName, newName)
@@ -1900,7 +1901,7 @@ class BlofeldDB(QtCore.QObject):
 
     def collectionChanged(self, *args):
 #        sender = self.sender()
-        collections = self.collections.values()
+        collections = list(self.collections.values())
         collections.remove(self.sender())
         for collection in collections:
             collection.scheduleQueryUpdate()

@@ -1,6 +1,7 @@
+from bigglesworth.py3compat import old_div
 import os
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets
 
@@ -44,7 +45,7 @@ class VerticalPiano(QtWidgets.QWidget):
         self.setFixedSize(self.fontMetrics().height() * 4, self.noteHeight * 128)
 
         width = self.width()
-        pixmap = QtGui.QPixmap(width, self.noteHeight * 12)
+        pixmap = QtGui.QPixmap(width, int(self.noteHeight * 12))
         pixmap.fill(QtCore.Qt.white)
         qp = QtGui.QPainter(pixmap)
         qp.setBrush(QtCore.Qt.black)
@@ -76,7 +77,7 @@ class VerticalPiano(QtWidgets.QWidget):
             cY += self.noteHeight * 12
 
         noteHighlightHeight = self.noteHeight * .6
-        self.noteHighlightDelta = (self.noteHeight - int(noteHighlightHeight)) / 2 - 1
+        self.noteHighlightDelta = old_div((self.noteHeight - int(noteHighlightHeight)), 2) - 1
         self.noteHighlightWidget.setFixedSize(self.blackWidth - 2, int(noteHighlightHeight) + 1)
         font = self.font()
         font.setPointSizeF(noteHighlightHeight)
@@ -232,15 +233,15 @@ class ChordButton(QtWidgets.QWidget):
 
     def event(self, event):
         if event.type() == QtCore.QEvent.ToolTip and self.isEnabled():
-            if event.y() < self.height() / 2:
-                QtWidgets.QToolTip.showText(event.globalPos(), self.toggleTexts[self._active], self, self.rect().adjusted(0, 0, 0, -self.height() / 2))
+            if event.y() < old_div(self.height(), 2):
+                QtWidgets.QToolTip.showText(event.globalPos(), self.toggleTexts[self._active], self, self.rect().adjusted(0, 0, 0, old_div(-self.height(), 2)))
             else:
-                QtWidgets.QToolTip.showText(event.globalPos(), self.toggleIntervalText, self, self.rect().adjusted(0, 0, 0, -self.height() / 2))
+                QtWidgets.QToolTip.showText(event.globalPos(), self.toggleIntervalText, self, self.rect().adjusted(0, 0, 0, old_div(-self.height(), 2)))
         return QtWidgets.QWidget.event(self, event)
 
     def mousePressEvent(self, event):
         if event.buttons() == QtCore.Qt.LeftButton:
-            if event.y() < self.height() / 2:
+            if event.y() < old_div(self.height(), 2):
                 self.toggle()
             elif not self._active:
                 self.active = True
@@ -259,7 +260,7 @@ class ChordButton(QtWidgets.QWidget):
         option = QtWidgets.QStyleOption()
         option.init(self)
         qp = QtWidgets.QStylePainter(self)
-        option.rect.setHeight(option.rect.height() / 2)
+        option.rect.setHeight(old_div(option.rect.height(), 2))
         qp.drawPrimitive(QtWidgets.QStyle.PE_Widget, option)
 
         state = QtGui.QPalette.Normal if self._active and self.isEnabled()else QtGui.QPalette.Disabled
@@ -575,7 +576,7 @@ class AutomationScene(QtWidgets.QGraphicsScene):
         try:
             time = pos.x() // (self.beatSnap * self.beatSize) * self.beatSnap
         except:
-            time = pos.x() / self.beatSize
+            time = old_div(pos.x(), self.beatSize)
         time = min(time, self.pattern.length - self.beatSnap)
         value = sanitize(0, 127 - int(pos.y()), 127)
         event = self.currentRegion.addEvent(
@@ -621,8 +622,8 @@ class AutomationScene(QtWidgets.QGraphicsScene):
                 sourceTime = self.mousePos.x() // snapRatio
                 deltaTime = (targetTime - sourceTime) * self.beatSnap
             else:
-                targetTime = scenePos.x() / self.beatSize
-                sourceTime = self.mousePos.x() / self.beatSize
+                targetTime = old_div(scenePos.x(), self.beatSize)
+                sourceTime = old_div(self.mousePos.x(), self.beatSize)
                 deltaTime = targetTime - sourceTime
             if minTime + deltaTime < 0 or maxTime + deltaTime > self.pattern.length:
                 deltaTime = None
@@ -943,7 +944,7 @@ class TimelineWidget(QtWidgets.QWidget):
     def mouseMoveEvent(self, event):
         self.playheadMoveRequested.emit(sanitize(
             self.pattern.time, 
-            float(event.x()) / self.beatSize / self.zoomFactor, 
+            old_div(float(event.x()) / self.beatSize, self.zoomFactor), 
             self.pattern.time + self.pattern.length
             ))
 
@@ -953,9 +954,9 @@ class TimelineWidget(QtWidgets.QWidget):
 #        qp.fillRect(self.rect(), QtCore.Qt.lightGray)
         meters = iter(self.structure.meters)
 
-        currentMeter = meters.next()
+        currentMeter = next(meters)
         try:
-            nextMeter = meters.next()
+            nextMeter = next(meters)
         except:
             nextMeter = None
 
@@ -969,7 +970,7 @@ class TimelineWidget(QtWidgets.QWidget):
         height = self.height()
         unit = self.beatSize * self.zoomFactor
         currentBarPixels = unit * currentMeter.beats
-        currentBeatPixels = unit / currentMeter.denominator * 4
+        currentBeatPixels = old_div(unit, currentMeter.denominator) * 4
         if currentBarPixels < qp.fontMetrics().width('88'):
             barTextDivisor = 4
         else:
@@ -981,9 +982,9 @@ class TimelineWidget(QtWidgets.QWidget):
 #                    print(bar, currentMeter.beats, bar * currentMeter.beats, nextMeter.time)
                     currentMeter = nextMeter
                     currentBarPixels = unit * currentMeter.beats
-                    currentBeatPixels = unit / currentMeter.denominator * 4
+                    currentBeatPixels = old_div(unit, currentMeter.denominator) * 4
                     try:
-                        nextMeter = meters.next()
+                        nextMeter = next(meters)
                     except:
                         nextMeter = None
             if x < rect.left() - currentBarPixels:

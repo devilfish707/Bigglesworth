@@ -1,9 +1,10 @@
 # *-* coding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 import sys
 from random import randrange
 from collections import namedtuple
-from string import uppercase
+from string import ascii_uppercase as uppercase
 
 from Qt import QtCore, QtGui, QtWidgets, QtSql
 
@@ -97,7 +98,7 @@ _effects = [
     ]
 
 
-MidiIn, MidiOut = range(2)
+MidiIn, MidiOut = list(range(2))
 
 
 class MultiWithoutCollectionDialog(QtWidgets.QDialog):
@@ -272,7 +273,7 @@ class FilterRoutingDisplay(QtWidgets.QWidget):
     def timerEvent(self, event):
         if event.timerId() == self.mainTimer.timerId():
             self.mainTimer.stop()
-            self.maxArrow = self.height() / 80
+            self.maxArrow = old_div(self.height(), 80)
             self.focusArrow = 0
             self.aniTimer.start(80, self)
             self.update()
@@ -293,9 +294,9 @@ class FilterRoutingDisplay(QtWidgets.QWidget):
     def paintEvent(self, event):
         qp = QtGui.QPainter(self)
         qp.setRenderHints(qp.Antialiasing)
-        divPos = self.height() / 80
-        posMulti = self.height() / divPos
-        qp.translate(.5 + self.width() / 2, .5 - posMulti / 2)
+        divPos = old_div(self.height(), 80)
+        posMulti = old_div(self.height(), divPos)
+        qp.translate(.5 + old_div(self.width(), 2), .5 - old_div(posMulti, 2))
         for p in range(divPos):
             #if parallel, flow
             if self.routing:
@@ -401,7 +402,7 @@ class ValueUndo(QtWidgets.QUndoCommand):
         else:
             fullName = Parameters.parameterData[id].children[childId].fullName
             self.undoId += childId << 9
-        self.setText(u'{n} changed to {v}\n{n}'.format(n=fullName, v=valueStr))
+        self.setText('{n} changed to {v}\n{n}'.format(n=fullName, v=valueStr))
         self.oldValueStr = oldValueStr
         self.valueStr = valueStr
         self.newValue = newValue
@@ -419,7 +420,7 @@ class ValueUndo(QtWidgets.QUndoCommand):
 
     def mergeWith(self, command):
         self.newValue = command.newValue
-        self.setText(u'{}\n{}'.format(command.text(), command.actionText()))
+        self.setText('{}\n{}'.format(command.text(), command.actionText()))
         self.valueStr = command.valueStr
         return True
 
@@ -437,7 +438,7 @@ class ValueUndo(QtWidgets.QUndoCommand):
 class NameUndo(QtWidgets.QUndoCommand):
     def __init__(self, parameters, newText, oldText, chars, newValues, oldValues):
         QtWidgets.QUndoCommand.__init__(self)
-        self.setText(u'Sound name changed to "{}"\nSound name'.format(newText))
+        self.setText('Sound name changed to "{}"\nSound name'.format(newText))
         self.parameters = parameters
         self.newText = newText
         self.oldText = oldText
@@ -461,7 +462,7 @@ class NameUndo(QtWidgets.QUndoCommand):
         return 363
 
     def mergeWith(self, command):
-        if command.id() not in range(363, 380):
+        if command.id() not in list(range(363, 380)):
             return False
         self.newChars.update(command.newChars)
         self.oldChars.update(command.oldChars)
@@ -471,13 +472,13 @@ class NameUndo(QtWidgets.QUndoCommand):
 
     def undo(self):
         self.parameters.blockSignals(True)
-        for i, char in self.oldChars.items():
+        for i, char in list(self.oldChars.items()):
             setattr(self.parameters, 'nameChar{:02}'.format(i), char)
         self.parameters.blockSignals(False)
 
     def redo(self):
         self.parameters.blockSignals(True)
-        for i, char in self.newChars.items():
+        for i, char in list(self.newChars.items()):
             setattr(self.parameters, 'nameChar{:02}'.format(i), char)
         self.parameters.blockSignals(False)
 
@@ -621,10 +622,10 @@ class OscShapeWidget(QtWidgets.QWidget):
 
     def updateCacheFromModel(self, first=None, last=None):
         if first is None:
-            rowRange = range(self.model.rowCount())
+            rowRange = list(range(self.model.rowCount()))
         else:
             rows = set([first.row(), last.row()])
-            rowRange = range(min(rows), max(rows) + 1)
+            rowRange = list(range(min(rows), max(rows) + 1))
         for index in rowRange:
             data = self.model.index(index, 5).data()
             if data:
@@ -654,12 +655,12 @@ class OscShapeWidget(QtWidgets.QWidget):
 
     def showEvent(self, event):
         if self.oldSize != self.size():
-            halfHeight = self.height() / 2
-            self.pulseTop = halfHeight / 7
+            halfHeight = old_div(self.height(), 2)
+            self.pulseTop = old_div(halfHeight, 7)
             self.pulseBottom = self.height() - self.pulseTop
             self.pulsePath = QtGui.QPainterPath()
             self.pulsePath.moveTo(1, halfHeight)
-            self.pulsePath.lineTo(1, halfHeight / 7)
+            self.pulsePath.lineTo(1, old_div(halfHeight, 7))
             self.pulsePath.lineTo(self.pwmDial.value, self.pulseTop)
             self.pulsePath.lineTo(self.pwmDial.value, self.pulseBottom)
             self.pulsePath.lineTo(self.width() - 1, self.pulseBottom)
@@ -674,7 +675,7 @@ class OscShapeWidget(QtWidgets.QWidget):
         if self.currentIndex == 1:
 #            qp.translate(self.pwmDial.value * .5, 0)
             qp.setPen(self.wavePen)
-            x = self.pwmDial.value * .5 / 128 * self.width()
+            x = old_div(self.pwmDial.value * .5, 128) * self.width()
             self.pulsePath.setElementPositionAt(2, x, self.pulseTop)
             self.pulsePath.setElementPositionAt(3, x, self.pulseBottom)
             qp.drawPath(self.pulsePath)
@@ -894,7 +895,7 @@ class EditorWindow(QtWidgets.QMainWindow):
         self.attrList = []
         for param in Parameters.parameterData:
             if param.children:
-                for child in param.children.values():
+                for child in list(param.children.values()):
                     try:
                         widget = getattr(self, child.attr)
 #                        widget.label = child.shortName
@@ -932,23 +933,23 @@ class EditorWindow(QtWidgets.QMainWindow):
         #TODO: check if this should be _before_ serialization
         self.arpeggiatorPattern.blockSignals(True)
         self.arpeggiatorPattern.valueList = [
-            u'off', 
-            u'User', 
-            u'●○●●|●○●●|●○●●|●○●●', 
-            u'●○●○|●○○●|●○●○|●○○●', 
-            u'●○●○|●○●●|●○●○|●○●●', 
-            u'●○●●|●○●○|●○●●|●○●○', 
-            u'●○●○|●●○●|●○●○|●●○●', 
-            u'●●○●|○●●○|●●○●|○●●○', 
-            u'●○●○|●○●○|●●○●|○●○●', 
-            u'●○●○|●○●●|○●○●|●○●○', 
-            u'●●●○|●●●○|●●●○|●●●○', 
-            u'●●○●|●○●●|○●●○|●●●○', 
-            u'●●○●|●○●●|○●●○|●○●○', 
-            u'●●○●|●○●○|●●○●|●○●○', 
-            u'●○●○|●○●○|●●○●|○●●●', 
-            u'●○○●|○○●○|○●○○|●○○●', 
-            u'●○●○|●○●○|●○○●|●○●○', 
+            'off', 
+            'User', 
+            '●○●●|●○●●|●○●●|●○●●', 
+            '●○●○|●○○●|●○●○|●○○●', 
+            '●○●○|●○●●|●○●○|●○●●', 
+            '●○●●|●○●○|●○●●|●○●○', 
+            '●○●○|●●○●|●○●○|●●○●', 
+            '●●○●|○●●○|●●○●|○●●○', 
+            '●○●○|●○●○|●●○●|○●○●', 
+            '●○●○|●○●●|○●○●|●○●○', 
+            '●●●○|●●●○|●●●○|●●●○', 
+            '●●○●|●○●●|○●●○|●●●○', 
+            '●●○●|●○●●|○●●○|●○●○', 
+            '●●○●|●○●○|●●○●|●○●○', 
+            '●○●○|●○●○|●●○●|○●●●', 
+            '●○○●|○○●○|○●○○|●○○●', 
+            '●○●○|●○●○|●○○●|●○●○', 
             ]
         self.arpeggiatorPattern.blockSignals(False)
 #        self.arpeggiatorPattern.currentIndexChanged.connect(lambda index: self.arpPatternEditBtn.setEnabled(True if index == 1 else False))
@@ -1253,11 +1254,11 @@ class EditorWindow(QtWidgets.QMainWindow):
         hintWidth = min(mainWidth, hint.width())
         mainHeight = self.height()
         hintHeight = min(mainHeight, hint.height())
-        width = (mainWidth + hintWidth * 2) / 3
-        height = (mainHeight + hintHeight * 2) / 3
+        width = old_div((mainWidth + hintWidth * 2), 3)
+        height = old_div((mainHeight + hintHeight * 2), 3)
         self.multiEditor.resize(width, height)
-        x = (mainWidth - width) / 2
-        y = (mainHeight - height) / 2
+        x = old_div((mainWidth - width), 2)
+        y = old_div((mainHeight - height), 2)
         self.multiEditor.move(x, y)
 
     def toggleMidiClock(self):
@@ -1376,7 +1377,7 @@ class EditorWindow(QtWidgets.QMainWindow):
 #        self.ModMatrixView.show()
 
     def updateDumpMenu(self):
-        inConn, outConn = map(any, self.main.connections)
+        inConn, outConn = list(map(any, self.main.connections))
 
         self.dumpFromSoundEditAction.setEnabled(inConn)
         self.dumpFromCurrentIndexAction.setEnabled(inConn)
@@ -1857,10 +1858,10 @@ class EditorWindow(QtWidgets.QMainWindow):
                 return
             if param.children:
                 strValues = []
-                for _childId in reversed(param.children.keys()):
+                for _childId in reversed(list(param.children.keys())):
                     childParam = param.children[_childId]
                     childValue = getattr(self.parameters, childParam.attr)
-                    strValues.append(childParam.values[(childValue - childParam.range.minimum) / childParam.range.step])
+                    strValues.append(childParam.values[old_div((childValue - childParam.range.minimum), childParam.range.step)])
                 #TODO: fix this!
                 oldValueStr = '???'
                 strValue = ', '.join(strValues)
@@ -1868,11 +1869,11 @@ class EditorWindow(QtWidgets.QMainWindow):
 #                print(param.attr, param.range, param.values, newValue - param.range[0])
 #                strValue = param.values[newValue - param.range[0]]
                 if param.id in (8, 24):
-                    oldValueStr = self.osc1Shape.itemText((oldValue - param.range.minimum) / param.range.step)
-                    strValue = self.osc1Shape.itemText((newValue - param.range.minimum) / param.range.step)
+                    oldValueStr = self.osc1Shape.itemText(old_div((oldValue - param.range.minimum), param.range.step))
+                    strValue = self.osc1Shape.itemText(old_div((newValue - param.range.minimum), param.range.step))
                 else:
-                    oldValueStr = param.values[(oldValue - param.range.minimum) / param.range.step]
-                    strValue = param.values[(newValue - param.range.minimum) / param.range.step]
+                    oldValueStr = param.values[old_div((oldValue - param.range.minimum), param.range.step)]
+                    strValue = param.values[old_div((newValue - param.range.minimum), param.range.step)]
         undo = ValueUndo(self.parameters, param.attr, id, childId, newValue, oldValue, strValue, oldValueStr)
         self.display.setStatusText(undo.text())
         self.undoStack.push(undo)
@@ -1911,7 +1912,7 @@ class EditorWindow(QtWidgets.QMainWindow):
         if newName.strip() != name.strip():
             newName = newName.ljust(16, ' ')
             self.parameters.blockSignals(True)
-            for i, l in zip(range(363, 379), newName):
+            for i, l in zip(list(range(363, 379)), newName):
                 o = chr2ord[l]
                 data[i] = o
                 self.parameters[i] = o
@@ -2118,7 +2119,7 @@ class EditorWindow(QtWidgets.QMainWindow):
             print('orphan')
             return
         collections = []
-        for b, collection in zip(range(locations.bit_length()), self.referenceModel.allCollections):
+        for b, collection in zip(list(range(locations.bit_length())), self.referenceModel.allCollections):
             lbit = locations >> b & 1
             if lbit:
 #                if uniqueCollection is not None:
@@ -2203,11 +2204,11 @@ class EditorWindow(QtWidgets.QMainWindow):
         self.parameters.blockSignals(False)
         name = getName(data[363:379]).strip()
         self.undoStack.clear()
-        self.undoView.setEmptyLabel(u'"{}" clean status'.format(name))
+        self.undoView.setEmptyLabel('"{}" clean status'.format(name))
         if self._multiMode:
             self.display.multiSoundLabel.setText(name)
         else:
-            self.display.setStatusText(u'"{}" loaded'.format(name))
+            self.display.setStatusText('"{}" loaded'.format(name))
 #        self.display.editStatusWidget.setStatus(0)
 
     def showDisplayMenu(self, pos):
@@ -2270,7 +2271,7 @@ class EditorWindow(QtWidgets.QMainWindow):
             if param.attr.startswith('reserved'):
                 continue
             if param.children:
-                for child in param.children.values():
+                for child in list(param.children.values()):
                     setattr(self.parameters, child.attr, randrange(child.range.minimum, child.range.maximum + 1, child.range.step))
             else:
                 setattr(self.parameters, param.attr, randrange(param.range.minimum, param.range.maximum + 1, param.range.step))
@@ -2287,7 +2288,7 @@ class EditorWindow(QtWidgets.QMainWindow):
             if param.id not in paramList or param.attr.startswith('reserved'):
                 continue
             if param.children:
-                for child in param.children.values():
+                for child in list(param.children.values()):
                     setattr(self.parameters, child.attr, randrange(child.range.minimum, child.range.maximum + 1, child.range.step))
             else:
                 setattr(self.parameters, param.attr, randrange(param.range.minimum, param.range.maximum + 1, param.range.step))

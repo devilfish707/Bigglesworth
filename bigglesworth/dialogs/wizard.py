@@ -1,12 +1,12 @@
 import os, sys
 import pickle
-from string import uppercase
+from string import ascii_uppercase as uppercase
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets
 
-#from PyQt4 import uic
+#from PyQt5 import uic
 from bigglesworth.utils import loadUi, localPath, getName
 from bigglesworth.const import ord2chr, LogInfo, LogWarning, factoryPresets, factoryPresetsNames
 from bigglesworth.midiutils import SysExEvent, INIT, END, SYSEX
@@ -73,7 +73,7 @@ class ImportOldPage(QtWidgets.QWizardPage):
         dataDir = QtCore.QDir(QtGui.QDesktopServices.storageLocation(QtGui.QDesktopServices.DataLocation))
         try:
             with open(dataDir.filePath('personal_library'), 'rb') as fo:
-                library = pickle.loads(fo.read())
+                library = pickle.loads(fo.read(), encoding='latin1')
         except Exception as e:
             self.main.logger.append(LogWarning, 'Unable to read library file', e)
             self.oldLibraryImportBtn.setEnabled(False)
@@ -213,9 +213,9 @@ class AutoconnectPage(QtWidgets.QWizardPage):
                 QtCore.QTimer.singleShot(500, self.query)
                 return
         inFound = outFound = False
-        for client, portDict in self.graph.port_id_dict.items():
+        for client, portDict in list(self.graph.port_id_dict.items()):
             if self.graph.client_id_dict[client].name == 'Blofeld':
-                for port in portDict.values():
+                for port in list(portDict.values()):
                     if port.is_input and port.name.startswith('Blofeld MIDI'):
                         outFound = True
                         self.midiConnect.emit(port, True, True)
@@ -233,8 +233,8 @@ class AutoconnectPage(QtWidgets.QWizardPage):
             QtCore.QTimer.singleShot(500, self.query)
             return
         self.log('Connecting output device ports to Bigglesworth\'s input.<br/>', True)
-        for client, portDict in self.graph.port_id_dict.items():
-            for port in portDict.values():
+        for client, portDict in list(self.graph.port_id_dict.items()):
+            for port in list(portDict.values()):
                 if port.is_output and not port.hidden and port.client != self.main.output.client:
                     self.midiConnect.emit(port, False, True)
                 if port.is_input and not port.hidden and port.client != self.main.input.client and not self.tested:
@@ -289,8 +289,8 @@ class AutoconnectPage(QtWidgets.QWizardPage):
         self.waiter.active = True
         self.waiter.show()
         self.foundLbl.hide()
-        for client, portDict in self.graph.port_id_dict.items():
-            for port in portDict.values():
+        for client, portDict in list(self.graph.port_id_dict.items()):
+            for port in list(portDict.values()):
                 if port.is_output and not port.hidden and port.client != self.main.output.client:
                     self.midiConnect.emit(port, False, True)
                 if port.is_input and not port.hidden:
@@ -305,8 +305,8 @@ class AutoconnectPage(QtWidgets.QWizardPage):
             self.midiConnect.emit(self.tested[-1], True, False)
         if self.bloTesting:
             self.bloTesting = False
-            for client, portDict in self.graph.port_id_dict.items():
-                for port in portDict.values():
+            for client, portDict in list(self.graph.port_id_dict.items()):
+                for port in list(portDict.values()):
                     if port.is_output and not port.hidden and port.client != self.main.output.client:
                         self.midiConnect.emit(port, False, True)
                     if port.is_input and not port.hidden and port.client != self.main.input.client and not self.tested:
@@ -314,8 +314,8 @@ class AutoconnectPage(QtWidgets.QWizardPage):
                         self.tested.append(port)
         else:
             newFound = False
-            for client, portDict in self.graph.port_id_dict.items():
-                for port in portDict.values():
+            for client, portDict in list(self.graph.port_id_dict.items()):
+                for port in list(portDict.values()):
                     if port.is_input and not port.hidden and port.client != self.main.input.client and not port in self.tested:
                         self.midiConnect.emit(port, True, True)
                         self.tested.append(port)
@@ -427,7 +427,7 @@ class FirstRunWizard(QtWidgets.QWizard):
             self.shown = True
             scaledBanner = QtGui.QPixmap(':/images/bigglesworth_textonly_gray.svg').scaledToWidth(
                 self.width() * .8, QtCore.Qt.SmoothTransformation)
-            fullRect = QtCore.QRect(0, 0, self.width(), scaledBanner.height() * 1.25)
+            fullRect = QtCore.QRect(0, 0, self.width(), int(scaledBanner.height() * 1.25))
             realBanner = QtGui.QPixmap(fullRect.size())
             realBanner.fill(QtCore.Qt.transparent)
             qp = QtGui.QPainter(realBanner)

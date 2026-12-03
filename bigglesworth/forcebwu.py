@@ -1,10 +1,11 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 import os, sys
 from random import randrange
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets
 
@@ -86,7 +87,7 @@ class MayTheForce(QtWidgets.QDialog):
         width = int(geo.width() * .8)
         height = int(width / 2.4)
         self.resize(width, height)
-        self.move(geo.left() + (geo.width() - width) / 2, geo.top() + (geo.height() - height) / 2)
+        self.move(geo.left() + old_div((geo.width() - width), 2), geo.top() + old_div((geo.height() - height), 2))
         self.starField = BgPixmap(self.size())
         
         self.ratio = 1.
@@ -179,7 +180,7 @@ class MayTheForce(QtWidgets.QDialog):
 #        '''
 #
 #        self.text = [l.strip() for l in text.split('\n')]
-        self.fullText = u'It is a dark time for the Blofeld editors. ' \
+        self.fullText = 'It is a dark time for the Blofeld editors. ' \
             'A year has passed since the previous version of BIGGLESWORTH was released, ' \
             'and lots of users lost their hope.\n\n' \
             'Evading the dreaded competition, a group of freedom fighters has ' \
@@ -318,7 +319,7 @@ class MayTheForce(QtWidgets.QDialog):
             self.boomAnimation.start()])
         self.showBoom = False
 
-        self.animations = [obj for obj in self.__dict__.values() if isinstance(obj, QtCore.QPropertyAnimation)]
+        self.animations = [obj for obj in list(self.__dict__.values()) if isinstance(obj, QtCore.QPropertyAnimation)]
         self.elapsedTimer = QtCore.QElapsedTimer()
         self.elapsedTimer.start()
         self.lastFrame = 0
@@ -436,7 +437,7 @@ class MayTheForce(QtWidgets.QDialog):
                 wordWidth = bodyMetrics.width(word)
 #                lineWords.append(word)
                 if lineWidth + len(lineWords) * space + wordWidth > width:
-                    justSpace = (width - lineWidth) / max(1, len(lineWords) - 1)
+                    justSpace = old_div((width - lineWidth), max(1, len(lineWords) - 1))
                     deltaX = 0
                     for w in lineWords:
                         self.crawlText.addText(deltaX, height * lineCount, self.bodyFont, w)
@@ -697,8 +698,8 @@ class MayTheForce(QtWidgets.QDialog):
             qp.drawPixmap(
 #                (self.width() - self.midiMoon.width() * self._moonScale) / self._moonScale * .5, 
 #                (self.moonPos - self.midiMoon.height() * self._moonScale) / self._moonScale * .5, 
-                ((self.width() + self._moonDelta) / self._moonScale - self.midiMoon.width()) * .5, 
-                (self.moonPos / self._moonScale - self.midiMoon.height()) * .45, 
+                (old_div((self.width() + self._moonDelta), self._moonScale) - self.midiMoon.width()) * .5, 
+                (old_div(self.moonPos, self._moonScale) - self.midiMoon.height()) * .45, 
                 self.midiMoon)
 #            print(self.midiMoon.height() / self._moonScale, self._moonScale)
             qp.restore()

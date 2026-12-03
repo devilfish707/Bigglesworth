@@ -1,8 +1,10 @@
+from bigglesworth.py3compat import old_div
 import os
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets
+from bigglesworth.compatibility import legacyWheelEvent
 
 from bigglesworth.utils import sanitize
 from bigglesworth.parameters import Parameters
@@ -301,7 +303,7 @@ class TimelineWidget(QtWidgets.QWidget):
 
     def zoomChanged(self, factor):
         if factor != self.zoomFactor:
-            self.playheadPos = self.playheadPos / self.zoomFactor * factor
+            self.playheadPos = old_div(self.playheadPos, self.zoomFactor) * factor
             self.zoomFactor = factor
             self.checkMarkers()
             self.update()
@@ -312,7 +314,7 @@ class TimelineWidget(QtWidgets.QWidget):
             self.update()
 
     def markerMoveRequested(self, x):
-        self.moveMarker.emit(self.sender().event, x / self.zoomFactor + self.sender().focusPoint)
+        self.moveMarker.emit(self.sender().event, old_div(x, self.zoomFactor) + self.sender().focusPoint)
         x = self.mapFromGlobal(QtGui.QCursor.pos()).x()
         if x > self.width():
             self.setMinimumWidth(x)
@@ -321,7 +323,7 @@ class TimelineWidget(QtWidgets.QWidget):
         self.deleteMarker.emit(self.sender().event)
 
     def checkMarkers(self):
-        for marker, markerWidget in self.markers.items():
+        for marker, markerWidget in list(self.markers.items()):
             if marker not in self.structure.timelineEvents:
                 self.markers.pop(marker).deleteLater()
         if self.loopStart and not self.structure.loopStart:
@@ -347,7 +349,7 @@ class TimelineWidget(QtWidgets.QWidget):
             if isinstance(markerWidget, EndMarkerWidget):
                 markerWidget.raise_()
         if not self.endMarker:
-            for marker in self.markers.values():
+            for marker in list(self.markers.values()):
                 if isinstance(marker, EndMarkerWidget):
                     self.endMarker = marker
                     break
@@ -448,9 +450,9 @@ class TimelineWidget(QtWidgets.QWidget):
 #            nextTempo = None
 #        tempoDone = False
 
-        currentMeter = meters.next()
+        currentMeter = next(meters)
         try:
-            nextMeter = meters.next()
+            nextMeter = next(meters)
         except:
             nextMeter = None
 
@@ -478,7 +480,7 @@ class TimelineWidget(QtWidgets.QWidget):
         height = self.height()
         unit = BeatHUnit * self.zoomFactor
         currentBarPixels = unit * currentMeter.beats
-        currentBeatPixels = unit / currentMeter.denominator * 4
+        currentBeatPixels = old_div(unit, currentMeter.denominator) * 4
         if currentBarPixels < qp.fontMetrics().width('88'):
             barTextDivisor = 4
         else:
@@ -490,9 +492,9 @@ class TimelineWidget(QtWidgets.QWidget):
 #                    print(bar, currentMeter.beats, bar * currentMeter.beats, nextMeter.time)
                     currentMeter = nextMeter
                     currentBarPixels = unit * currentMeter.beats
-                    currentBeatPixels = unit / currentMeter.denominator * 4
+                    currentBeatPixels = old_div(unit, currentMeter.denominator) * 4
                     try:
-                        nextMeter = meters.next()
+                        nextMeter = next(meters)
                     except:
                         nextMeter = None
             if x < rect.left() - currentBarPixels:
@@ -666,7 +668,7 @@ class MetaRegionWidget(QtWidgets.QFrame):
             self.unsetCursor()
 
     def wheelEvent(self, event):
-        self.wheelEventSignal.emit(QtGui.QWheelEvent(
+        self.wheelEventSignal.emit(legacyWheelEvent(
             event.pos(), event.globalPos(), event.delta(), event.buttons(), event.modifiers(), event.orientation()))
 
 
@@ -1017,7 +1019,7 @@ class TrackContainerWidget(QtWidgets.QWidget):
         self.layout().insertWidget(index, widget)
         #this is necessary for the following comprehension, as for some reason the widget is added but not yet visible
         widget.setVisible(True)
-        visible = [w.isVisible() for w in self.automationTrackWidgets[track].values()]
+        visible = [w.isVisible() for w in list(self.automationTrackWidgets[track].values())]
         automationWidget = self.trackWidgets[track].automationWidget
         automationWidget.blockSignals(True)
         automationWidget.status = automationWidget.Expanded if all(visible) else automationWidget.Partial
@@ -1035,7 +1037,7 @@ class TrackContainerWidget(QtWidgets.QWidget):
         trackWidget = self.trackWidgets.pop(track)
         self.layout().removeWidget(trackWidget)
         trackWidget.deleteLater()
-        for automationWidget in self.automationTrackWidgets[track].values():
+        for automationWidget in list(self.automationTrackWidgets[track].values()):
             self.layout().removeWidget(automationWidget)
             automationWidget.deleteLater()
 
@@ -1055,7 +1057,7 @@ class TrackContainerWidget(QtWidgets.QWidget):
 
     def automationDisplayChanged(self, status):
         track = self.sender().track
-        for widget in self.automationTrackWidgets[track].values():
+        for widget in list(self.automationTrackWidgets[track].values()):
             widget.setVisible(status)
 
     def dragEnterEvent(self, event):
@@ -1064,7 +1066,7 @@ class TrackContainerWidget(QtWidgets.QWidget):
 
     def dragMoveEvent(self, event):
         if event.mimeData().hasFormat('bigglesworth/SequencerTrack'):
-            for trackWidget in self.trackWidgets.values():
+            for trackWidget in list(self.trackWidgets.values()):
                 if event.pos() in trackWidget.geometry():
                     self.dropIndex = trackWidget.track.index()
                     if event.pos().y() > trackWidget.geometry().center().y():
@@ -1274,19 +1276,19 @@ class SequencerView(QtWidgets.QGraphicsView):
 #            marker.time = max(0, time // self.beatSnap * self.beatSnap)
 
     def addTimelineEvent(self, eventType, x):
-        x /= self.transform().m11()
+        x = old_div(x, self.transform().m11())
         try:
-            time = (x / BeatHUnit) // self.beatSnap * self.beatSnap
+            time = (old_div(x, BeatHUnit)) // self.beatSnap * self.beatSnap
         except:
-            time = x / BeatHUnit
+            time = old_div(x, BeatHUnit)
         self.structure.addTimelineEvent(eventType, time)
 
     def addLoop(self, x):
-        x /= self.transform().m11()
+        x = old_div(x, self.transform().m11())
         try:
-            time = (x / BeatHUnit) // self.beatSnap * self.beatSnap
+            time = (old_div(x, BeatHUnit)) // self.beatSnap * self.beatSnap
         except:
-            time = x / BeatHUnit
+            time = old_div(x, BeatHUnit)
         self.structure.addLoop(time, time + max(1, self.beatSnap))
 
     def deleteMarker(self, marker):
@@ -1403,9 +1405,9 @@ class SequencerView(QtWidgets.QGraphicsView):
         qp.fillRect(rect, self.backgroundBrush())
         meters = iter(self.structure.meters)
 
-        currentMeter = meters.next()
+        currentMeter = next(meters)
         try:
-            nextMeter = meters.next()
+            nextMeter = next(meters)
         except:
             nextMeter = None
 
@@ -1428,16 +1430,16 @@ class SequencerView(QtWidgets.QGraphicsView):
         beats = 0
         unit = BeatHUnit
         currentBarPixels = unit * currentMeter.beats
-        currentBeatPixels = unit / currentMeter.denominator * 4
+        currentBeatPixels = old_div(unit, currentMeter.denominator) * 4
         xtransform = self.transform().m11()
         while x < rect.right():
             if nextMeter:
                 if beats + currentMeter.beats > nextMeter.time:
                     currentMeter = nextMeter
                     currentBarPixels = unit * currentMeter.beats
-                    currentBeatPixels = unit / currentMeter.denominator * 4
+                    currentBeatPixels = old_div(unit, currentMeter.denominator) * 4
                     try:
-                        nextMeter = meters.next()
+                        nextMeter = next(meters)
                     except:
                         nextMeter = None
             if x < rect.left() - currentBarPixels:

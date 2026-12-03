@@ -1,10 +1,12 @@
+from bigglesworth.py3compat import old_div
 import os
 from bisect import bisect_left
+from functools import cmp_to_key
 from xml.etree import ElementTree as ET
 import xml.dom.minidom as minidom
 import numpy as np
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore
 
@@ -213,7 +215,7 @@ class RegionInfo(object):
         self.parameterType = parameterType
         self.parameterId = parameterId
         self.keys = set()
-        for k, v in kwargs.items():
+        for k, v in list(kwargs.items()):
             self.keys.add(k)
             setattr(self, k, v)
 
@@ -325,7 +327,7 @@ class MetaRegion(QtCore.QObject):
         #this is to speed up process when quantizing a lot of events.
         #see https://stackoverflow.com/questions/53679806/fraction-based-quantization-of-a-value
         ratio = float(numerator) / denominator
-        return (time + ratio / 2) // ratio * ratio
+        return (time + old_div(ratio, 2)) // ratio * ratio
 
     def quantizeEvents(self, events=None, numerator=1, denominator=4):
         if events is None:
@@ -357,13 +359,13 @@ class NoteRegion(MetaRegion):
         self.sort()
 
     def notes(self):
-        return sorted(self.notePairs.items(), key=lambda (noteOnEvent, noteOffEvent): noteOnEvent.time)
+        return sorted(list(self.notePairs.items()), key=lambda noteOnEvent_noteOffEvent: noteOnEvent_noteOffEvent[0].time)
 
     def patternEvents(self, pattern=None):
         if pattern is None:
             pattern = self.pattern
         events = []
-        for noteOnEvent, noteOffEvent in self.notePairs.items():
+        for noteOnEvent, noteOffEvent in list(self.notePairs.items()):
             if noteOffEvent.time < 0 or noteOnEvent.time > pattern.length:
                 continue
             if noteOnEvent.time < 0:
@@ -375,7 +377,7 @@ class NoteRegion(MetaRegion):
 
     def noteLength(self, noteEvent):
         if isinstance(noteEvent, NoteOffEvent):
-            for noteOnEvent, noteOffEvent in self.notePairs.items():
+            for noteOnEvent, noteOffEvent in list(self.notePairs.items()):
                 if noteOffEvent == noteEvent:
                     break
             else:
@@ -408,7 +410,7 @@ class NoteRegion(MetaRegion):
                 print('Event discarded! {}'.format(event))
                 continue
         noteOnEvents.sort(key=lambda e: e._time)
-        [ev.sort(key=lambda e: e._time) for ev in noteOffEvents.values()]
+        [ev.sort(key=lambda e: e._time) for ev in list(noteOffEvents.values())]
         for noteOnEvent in noteOnEvents:
             try:
                 noteOffEvent = noteOffEvents.get(noteOnEvent.note)[0]
@@ -463,7 +465,7 @@ class NoteRegion(MetaRegion):
 
     def setNoteEnd(self, noteEvent, time):
         if isinstance(noteEvent, NoteOffEvent):
-            for noteOnEvent, noteOffEvent in self.notePairs.items():
+            for noteOnEvent, noteOffEvent in list(self.notePairs.items()):
                 if noteOffEvent == noteEvent:
                     break
             else:
@@ -554,8 +556,8 @@ class ParameterRegion(MetaRegion):
         events = [event for event in self.events if 0 <= event.time <= (self.pattern.length if pattern is None else pattern.length)]
         if self.continuous and len(events) > 1:
             eventIter = iter(events)
-            current = eventIter.next()
-            next = eventIter.next()
+            current = next(eventIter)
+            next = next(eventIter)
             newEvents = []
             while True:
                 extent = abs(current.value - next.value)
@@ -569,9 +571,9 @@ class ParameterRegion(MetaRegion):
                             step = self.parameter.range.step
                             assert extent > step
                         if current.value < next.value:
-                            iterator = range(current.value + 1, next.value, step)
+                            iterator = list(range(current.value + 1, next.value, step))
                         else:
-                            iterator = range(current.value - 1, next.value, -1, step)
+                            iterator = list(range(current.value - 1, next.value, -1, step))
                         timeRatio = float(next.time - current.time) / extent
                         currentTime = current.time + timeRatio
                         for i, value in enumerate(iterator, 1):
@@ -585,7 +587,7 @@ class ParameterRegion(MetaRegion):
                     pass
                 try:
                     current = next
-                    next = eventIter.next()
+                    next = next(eventIter)
                 except:
                     break
             events.extend(newEvents)
@@ -779,7 +781,7 @@ class Pattern(QtCore.QObject):
                 else:
                     automation = AutomationClasses[automationInfo.parameterType](self, *automationInfo[1:])
             newRegions.append(automation)
-        for automationInfo in existing.keys():
+        for automationInfo in list(existing.keys()):
             eventRegion = existing.pop(automationInfo)
             newRegions.append(eventRegion)
             if automationInfo == newAutomationInfo:
@@ -788,7 +790,7 @@ class Pattern(QtCore.QObject):
             newAutomation = AutomationClasses[newAutomationInfo.parameterType](
                 self, newAutomationInfo.parameterId)
             newRegions.append(newAutomation)
-        self.regions[1:] = sorted(newRegions, cmp=automationTypeComparison)
+        self.regions[1:] = sorted(newRegions, key=cmp_to_key(automationTypeComparison))
         return newAutomation
 
     def quantize(self, startRatio, endRatio, otherRatio, quantizeMode):
@@ -816,7 +818,8 @@ class Pattern(QtCore.QObject):
                     repEvents.append(event)
                 events.extend(repEvents)
 #                events.extend(event.time + deltaTime for event in eventRegion.events)
-        events.sort(key=lambda e: e.time, cmp=lambda e1, e2: -1 if isinstance(e1, MetaNoteEvent) else 1)
+        #the original (Python 2) code passed both key and cmp, sorting by time is what was intended
+        events.sort(key=lambda e: e.time)
         return events
 
     def midiEvents(self):
@@ -824,12 +827,12 @@ class Pattern(QtCore.QObject):
         for eventRegion in self.regions:
             events.extend((event.time, event.midiEvent) for event in eventRegion.patternEvents(self))
 #        events.sort(key=lambda e: e.time, cmp=lambda e1, e2: -1 if isinstance(e1, MetaNoteEvent) else 1)
-        events.sort(cmp=eventTimeComparison)
+        events.sort(key=cmp_to_key(eventTimeComparison))
 
         tempoIter = iter(self.structure.tempos)
-        currentTempo = tempoIter.next()
+        currentTempo = next(tempoIter)
         try:
-            nextTempo = tempoIter.next()
+            nextTempo = next(tempoIter)
         except:
             nextTempo = None
         currentTime = currentRealTime = 0
@@ -845,7 +848,7 @@ class Pattern(QtCore.QObject):
                     while nextTempo and nextTempo.time < time:
                         currentTempo = nextTempo
                         try:
-                            nextTempo = tempoIter.next()
+                            nextTempo = next(tempoIter)
                             currentRealTime += currentTempo.beatLengthMs * (nextTempo.time - currentTempo.time)
                         except:
                             nextTempo = None
@@ -937,7 +940,7 @@ class Track(QtCore.QObject):
         if automationInfo in self.automations(automationInfo.parameterType):
             return
         self.knownAutomations.append(automationInfo)
-        self.knownAutomations.sort(cmp=automationTypeComparison)
+        self.knownAutomations.sort(key=cmp_to_key(automationTypeComparison))
         for pattern in self.patterns:
             pattern.addAutomation(automationInfo)
         try:
@@ -957,7 +960,7 @@ class Track(QtCore.QObject):
 #        existing = set()
 #        existingAdd = existing.add
 #        return [a for a in automations if not (a in existing or existingAdd(a))]
-        return sorted(automations, cmp=automationTypeComparison)
+        return sorted(automations, key=cmp_to_key(automationTypeComparison))
 
 
 class TimelineEvent(QtCore.QObject):
@@ -1248,7 +1251,7 @@ class Structure(QtCore.QObject):
                         eventElement.set('value', str(event.value))
 #        finrire eutto
 
-        data = ET.tostring(root, encoding='utf-8')
+        data = ET.tostring(root, encoding='unicode')
 #        print(data)
 #        print(minidom.parseString(data.encode('utf-8')).toprettyxml())
         return data
@@ -1316,7 +1319,7 @@ class Structure(QtCore.QObject):
             label = trackElement.get('label', default='')
             track = self.addTrack(channel=channel, label=label)
 
-            for automationElement in trackElement.find('Automations').getiterator():
+            for automationElement in trackElement.find('Automations').iter():
                 if automationElement.tag == 'Blofeld':
                     parameter = Parameters.getFromAttribute(automationElement.get('parameter'))
                     if parameter.parent:
@@ -1346,7 +1349,7 @@ class Structure(QtCore.QObject):
                 noteRegionElement = regionListElement.find('Notes')
                 if noteRegionElement is not None:
                     noteRegion = pattern.noteRegion
-                    for eventElement in noteRegionElement.getiterator():
+                    for eventElement in noteRegionElement.iter():
                         if eventElement == noteRegionElement:
                             continue
                         if eventElement.tag == 'NoteOn':
@@ -1464,12 +1467,12 @@ class Structure(QtCore.QObject):
         meterBars = [0]
         self.meters.sort(key=lambda meter: meter._bar)
         meterIter = iter(self.meters)
-        currentMeter = meterIter.next()
+        currentMeter = next(meterIter)
         currentBar = 0
         currentTime = 0
         while True:
             try:
-                nextMeter = meterIter.next()
+                nextMeter = next(meterIter)
                 nextBar = nextMeter.bar
                 currentTime += (nextBar - currentBar) * currentMeter.beats
                 self.meterTimes.append(currentTime)
@@ -1495,9 +1498,9 @@ class Structure(QtCore.QObject):
 
     def timeLength(self):
         tempoIter = iter(self.tempos)
-        currentTempo = tempoIter.next()
+        currentTempo = next(tempoIter)
         try:
-            nextTempo = tempoIter.next()
+            nextTempo = next(tempoIter)
         except:
             return currentTempo.beatLengthMs * self.beatLength()
         time = 0
@@ -1505,19 +1508,19 @@ class Structure(QtCore.QObject):
             time += (nextTempo.time - currentTempo.time) * currentTempo.beatLengthMs
             currentTempo = nextTempo
             try:
-                nextTempo = tempoIter.next()
+                nextTempo = next(tempoIter)
             except:
                 break
         return time + currentTempo.beatLengthMs * (self.beatLength() - currentTempo.beatLengthMs)
 
     def getTempoLambdas(self, beatSize=BeatHUnit):
         tempoIter = iter(self.tempos)
-        currentTempo = tempoIter.next()
+        currentTempo = next(tempoIter)
         oldCurrentTime = currentTime = 0
         factors = []
         while True:
             try:
-                nextTempo = tempoIter.next()
+                nextTempo = next(tempoIter)
                 currentTime += (nextTempo.time - currentTempo.time) * currentTempo.beatLengthMs
                 print(currentTime, oldCurrentTime)
                 factors.append((currentTime, 
@@ -1583,11 +1586,11 @@ class Structure(QtCore.QObject):
         if not time:
             return time
         tempoIter = iter(self.tempos)
-        currentTempo = tempoIter.next()
+        currentTempo = next(tempoIter)
         currentSecs = 0
         while True:
             try:
-                nextTempo = tempoIter.next()
+                nextTempo = next(tempoIter)
                 if time < nextTempo.time:
                     return currentSecs + (time - currentTempo.time) * currentTempo.beatLengthMs
                 currentSecs += (nextTempo.time - currentTempo.time) * currentTempo.beatLengthMs
@@ -1599,23 +1602,23 @@ class Structure(QtCore.QObject):
         if not time:
             return 0
         meterIter = iter(self.meters)
-        currentMeter = meterIter.next()
+        currentMeter = next(meterIter)
         keepGoing = True
 #        currentTime = 0
         bar = 0
         while keepGoing:
             try:
-                nextMeter = meterIter.next()
+                nextMeter = next(meterIter)
                 if time > nextMeter.time:
                     diff = nextMeter.time - currentMeter.time
-                    bar += diff / currentMeter.beats
+                    bar += old_div(diff, currentMeter.beats)
 #                    currentTime += diff
                 else:
                     break
                 currentMeter = nextMeter
             except:
                 break
-        return int(bar + (time - currentMeter.time) / currentMeter.beats)
+        return int(bar + old_div((time - currentMeter.time), currentMeter.beats))
 
     def timeFromBarBeat(self, bar, beat=0):
 #        if not bar and not beat:
@@ -1625,7 +1628,7 @@ class Structure(QtCore.QObject):
             meter = self.meters[self.meterTimes.index(barBeats)]
         except:
             meter = self.meters[max(0, bisect_left(self.meterTimes, barBeats) - 1)]
-        return barBeats + min(float(beat) * 4 / meter.denominator, meter.beats - meter.beats / meter.numerator)
+        return barBeats + min(old_div(float(beat) * 4, meter.denominator), meter.beats - old_div(meter.beats, meter.numerator))
 #        referenceBar = 0
 #        for index, meterBar in enumerate(self.meterCoords[1]):
 #            if meterBar < bar:
@@ -1765,12 +1768,12 @@ class Structure(QtCore.QObject):
                 for pattern in track.patterns:
                     for event in pattern.events:
                         events.append((event.time + pattern.time, event))
-        events.sort(cmp=eventTimeComparison)
+        events.sort(key=cmp_to_key(eventTimeComparison))
 
         tempoIter = iter(self.tempos)
-        currentTempo = tempoIter.next()
+        currentTempo = next(tempoIter)
         try:
-            nextTempo = tempoIter.next()
+            nextTempo = next(tempoIter)
         except:
             nextTempo = None
         currentRealTime = 0
@@ -1794,7 +1797,7 @@ class Structure(QtCore.QObject):
                     currentTime = nextTempo.time
                     currentTempo = nextTempo
                     try:
-                        nextTempo = tempoIter.next()
+                        nextTempo = next(tempoIter)
                     except:
                         nextTempo = None
             if time < start:
@@ -1807,7 +1810,7 @@ class Structure(QtCore.QObject):
                 eventDict[currentRealTime - startSecs] = [event]
 
         #ignore too "short" event regions
-        if len(eventDict) == 1 and eventDict.keys()[0] < 10 and all(event.eventType != NOTEON for event in eventDict.values()[0]):
+        if len(eventDict) == 1 and list(eventDict.keys())[0] < 10 and all(event.eventType != NOTEON for event in list(eventDict.values())[0]):
             return {}
         return eventDict
 

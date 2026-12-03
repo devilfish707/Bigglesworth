@@ -1,14 +1,15 @@
 #!/usr/bin/env python
 # *-* encoding: utf-8 *-*
 
-from __future__ import division
+
+from bigglesworth.py3compat import old_div
 import sys
 from Qt import QtCore, QtGui, QtWidgets
 from metawidget import ColorValueWidget, makeQtChildProperty, _getCssQColorStr
 from colorvaluewidgethelpers import ValueEditor
 
 def avg(v0, v1):
-    return (v0 + v1) / 2
+    return old_div((v0 + v1), 2)
 
 
 class ValueWidget(QtWidgets.QWidget):
@@ -36,7 +37,7 @@ class ValueWidget(QtWidgets.QWidget):
         parentRect = parent.rect()
         x = parentRect.x() + (parentRect.width() - textWidth)
         y = (parentRect.height() - textHeight)
-        if parent.value() < (parent.maximum() - parent.minimum()) / 2 + parent.minimum():
+        if parent.value() < old_div((parent.maximum() - parent.minimum()), 2) + parent.minimum():
             factor = .25
         else:
             factor = .75
@@ -67,7 +68,7 @@ class ValueWidget(QtWidgets.QWidget):
 
 class FakeValueList(list):
     def __init__(self, parent):
-        self.valueList = range(parent.minimum(), parent.maximum() + 1, parent.step)
+        self.valueList = list(range(parent.minimum(), parent.maximum() + 1, parent.step))
 
     def __iter__(self):
         return (str(v) for v in self.valueList)
@@ -89,7 +90,7 @@ class MacOSHandle(QtWidgets.QFrame):
                 border-radius: 2px;
             }}
         '''.format(
-                handleColor=_getCssQColorStr(QtGui.QColor.fromRgb(*map(lambda c: avg(*c), zip(handleLight.getRgb(), handleDark.getRgb()))))
+                handleColor=_getCssQColorStr(QtGui.QColor.fromRgb(*[avg(*c) for c in zip(handleLight.getRgb(), handleDark.getRgb())]))
             ))
         self.setOrientation(parent.orientation())
 
@@ -201,7 +202,7 @@ class _Slider(QtWidgets.QSlider):
         return QtGui.QColor(*color)
 
     def setValueColor(self):
-        ratio = (self.value() - self.minimum()) / (self.maximum() - self.minimum())
+        ratio = old_div((self.value() - self.minimum()), (self.maximum() - self.minimum()))
         if self.invertedAppearance():
             startColor = self._maximumColor
             endColor = self._minimumColor
@@ -262,7 +263,7 @@ class _Slider(QtWidgets.QSlider):
         elif value >= self.maximum():
             self.defaultValue = self.maximum()
         else:
-            self.defaultValue = self.minimum() + int(self.step * round((value - self.minimum())/self.step))
+            self.defaultValue = self.minimum() + int(self.step * round(old_div((value - self.minimum()), self.step)))
 
     def setOrientation(self, orientation):
         if orientation == QtCore.Qt.Horizontal:
@@ -329,12 +330,12 @@ class _Slider(QtWidgets.QSlider):
             maxWidth = self.rect().width() - handleSize
             upsideDown = False
             x = self.style().sliderPositionFromValue(self.minimum(), self.maximum(), self.sliderPosition(), maxWidth, upsideDown)
-            y = (self.height() - self.handle.height()) / 2 - 1
+            y = old_div((self.height() - self.handle.height()), 2) - 1
         else:
             handleSize = self.handle.height()
             maxWidth = self.rect().height() - handleSize
             upsideDown = True
-            x = (self.width() - self.handle.width()) / 2 - 1
+            x = old_div((self.width() - self.handle.width()), 2) - 1
             y = self.style().sliderPositionFromValue(self.minimum(), self.maximum(), self.sliderPosition(), maxWidth, upsideDown)
         self.handle.move(x, y)
 
@@ -506,7 +507,7 @@ class Slider(ColorValueWidget):
                 grooveLight=self.grooveLight, 
                 handleLight=_getCssQColorStr(handleLight), 
                 handleDark=_getCssQColorStr(handleDark), 
-                handleColor=_getCssQColorStr(QtGui.QColor.fromRgb(*map(lambda c: avg(*c), zip(handleLight.getRgb(), handleDark.getRgb()))))
+                handleColor=_getCssQColorStr(QtGui.QColor.fromRgb(*[avg(*c) for c in zip(handleLight.getRgb(), handleDark.getRgb())]))
                 ))
 
     @QtCore.pyqtProperty(int)

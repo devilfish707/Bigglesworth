@@ -1,15 +1,15 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
 import sys, os
 from xml.etree import ElementTree as et
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets, QtHelp
 QtCore.pyqtProperty = QtCore.Property
 
 if __name__ == '__main__' or 'blofeld/docs/../bigglesworth/help.py' in __file__:
-    from PyQt4.uic import loadUi
+    from PyQt5.uic import loadUi
     sys.path.append(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..'))
     currentPath = os.path.dirname(os.path.realpath(__file__))
     helpPath = os.path.join(currentPath,'help.qhc')
@@ -111,8 +111,8 @@ class ContentProxy(QtCore.QSortFilterProxyModel):
                 icon = self.iconCache[index.row(), index.column(), index.parent()]
                 return icon
             except:
-                root = et.fromstring(self.help.fileData(self.contentItemAt(index).url()))
-                head = root.getiterator('{http://www.w3.org/1999/xhtml}head')[0]
+                root = et.fromstring(bytes(self.help.fileData(self.contentItemAt(index).url())))
+                head = list(root.iter('{http://www.w3.org/1999/xhtml}head'))[0]
                 for meta in head.findall('{http://www.w3.org/1999/xhtml}meta'):
                     if meta.get('name') == 'icon':
                         icon = QtGui.QIcon.fromTheme(meta.get('content'))
@@ -130,12 +130,33 @@ class ContentProxy(QtCore.QSortFilterProxyModel):
         return self.sourceModel().contentItemAt(self.mapToSource(index))
 
 
+def writableHelpPath(collectionPath):
+    #QHelpEngine might need to write to the collection file, which is not possible (nor
+    #desirable) inside a signed macOS app bundle: use a copy in the user data directory.
+    import shutil
+    try:
+        from PyQt5.QtCore import QStandardPaths
+        dataDir = os.path.join(QStandardPaths.writableLocation(QStandardPaths.AppLocalDataLocation), 'help')
+        if not os.path.isdir(dataDir):
+            os.makedirs(dataDir)
+        sourceDir = os.path.dirname(collectionPath)
+        for name in ('help.qhc', 'help.qch'):
+            source = os.path.join(sourceDir, name)
+            target = os.path.join(dataDir, name)
+            if not os.path.exists(target) or os.path.getmtime(target) < os.path.getmtime(source):
+                shutil.copyfile(source, target)
+        return os.path.join(dataDir, os.path.basename(collectionPath))
+    except Exception as e:
+        print('Unable to copy help files: {}'.format(e))
+        return collectionPath
+
+
 class HelpDialog(QtWidgets.QDialog):
     shown = False
     def __init__(self, parent=None):
         QtWidgets.QDialog.__init__(self, parent)
         loadUi(uiPath, self)
-        self.help = QtHelp.QHelpEngine(helpPath)
+        self.help = QtHelp.QHelpEngine(writableHelpPath(helpPath))
         self.loaded = False
         self.help.setupFinished.connect(self.setLoaded)
         self.proxy = ContentProxy(self.help)
@@ -184,7 +205,7 @@ class HelpDialog(QtWidgets.QDialog):
         urlDict = self.help.linksForIdentifier(keyword)
         self.setParentWindow(parentWindow)
         if urlDict:
-            url = urlDict.values()[0]
+            url = list(urlDict.values())[0]
         else:
             return
         if url.isValid() and not url.isEmpty():

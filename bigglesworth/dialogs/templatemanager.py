@@ -269,7 +269,7 @@ class TemplateManager(QtWidgets.QDialog):
         for p, value in zip(Parameters.parameterData, self.templates[index.data()][1]):
             if p.attr.startswith('reserved'):
                 continue
-            if isinstance(value, (int, long)):
+            if isinstance(value, int):
                 self.paramTable.setRowHidden(p.id, False)
             else:
                 self.paramTable.setRowHidden(p.id, True)

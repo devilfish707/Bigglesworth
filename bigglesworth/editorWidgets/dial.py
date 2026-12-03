@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 
-from __future__ import division
+
+from bigglesworth.py3compat import old_div
 import math
 #from bisect import bisect_left
 
@@ -42,7 +43,7 @@ class ValueWidget(QtWidgets.QWidget):
         textWidth = max([self.fontMetrics().width(value) for value in self.parent().valueList] + [12]) + 4
         textHeight = self.fontMetrics().height() + 4
         parentRect = self.parent().rect()
-        self.setGeometry(parentRect.x() + (parentRect.width() - textWidth) // 2, (parentRect.height() - textHeight) / 2, textWidth, textHeight)
+        self.setGeometry(parentRect.x() + (parentRect.width() - textWidth) // 2, old_div((parentRect.height() - textHeight), 2), textWidth, textHeight)
         self.update()
 
     def setValue(self, value):
@@ -61,7 +62,7 @@ class ValueWidget(QtWidgets.QWidget):
 
 class FakeValueList(list):
     def __init__(self, parent):
-        self.valueList = range(parent.minimum, parent.maximum + 1, parent.step)
+        self.valueList = list(range(parent.minimum, parent.maximum + 1, parent.step))
 
     def __iter__(self):
         return (str(v) for v in self.valueList)
@@ -181,8 +182,8 @@ class _Dial(QtWidgets.QWidget):
         self.endYRatio = math.sin(math.radians(self.rangeAngleEnd))
 
         self.rangeAngleEndMath = self.rangeAngleStartMath + self.rangeAngleSpanMath
-        self.startColorAngle = self.rangeAngleSpan / 360 % 1
-        self.zeroColorAngle = (-self.rangeAngleSpanMath - self.rangeZeroAngle) / 360 % 1
+        self.startColorAngle = old_div(self.rangeAngleSpan, 360) % 1
+        self.zeroColorAngle = old_div((-self.rangeAngleSpanMath - self.rangeZeroAngle), 360) % 1
 
         self.setRange(*fullRange if fullRange else (minimum, maximum, step))
 
@@ -261,7 +262,7 @@ class _Dial(QtWidgets.QWidget):
         self.update()
 
     def _computeRange(self):
-        self.centerRatio = self.centerAngle / self.rangeAngleSpan
+        self.centerRatio = old_div(self.centerAngle, self.rangeAngleSpan)
         self.rangeValues = [n for n in range(self.minimum, self.maximum + 1, self.step)]
         self.rangeLen = len(self.rangeValues)
         if self.rangeLen > 32:
@@ -390,8 +391,8 @@ class _Dial(QtWidgets.QWidget):
         self.rangeAngleEndMath = self.rangeAngleStartMath + self.rangeAngleSpanMath
         self.valueArcColorDisabled.setAngle(self.rangeAngleEndMath)
         self.valueArcColorEnabled.setAngle(self.rangeAngleEndMath)
-        self.startColorAngle = self.rangeAngleSpan / 360 % 1
-        self.zeroColorAngle = (-self.rangeAngleSpanMath - self.rangeZeroAngle) / 360 % 1
+        self.startColorAngle = old_div(self.rangeAngleSpan, 360) % 1
+        self.zeroColorAngle = old_div((-self.rangeAngleSpanMath - self.rangeZeroAngle), 360) % 1
         if self.gradientScale:
             self._setRangeColorStart()
             self._setRangeColorZero()
@@ -550,7 +551,7 @@ class _Dial(QtWidgets.QWidget):
         red = redStart + absoluteValue * (redEnd - redStart)
         green = greenStart + absoluteValue * (greenEnd - greenStart)
         blue = blueStart + absoluteValue * (blueEnd - blueStart)
-        return QtGui.QColor(red, green, blue)
+        return QtGui.QColor(int(red), int(green), int(blue))
 
     def _setValue(self, value):
         if value < self.minimum:
@@ -629,21 +630,21 @@ class _Dial(QtWidgets.QWidget):
     def findAbsValue(self, value):
         try:
             if (self.rangeLen & 1 or not self.centerEven) and self.centerRatio == .5:
-                return 1 / ((self.rangeLen - 1) / self.rangeValues.index(value))
+                return old_div(1, (old_div((self.rangeLen - 1), self.rangeValues.index(value))))
             pos = self.rangeValues.index(value)
             half = int(self.rangeLen * .5)
             if pos == half:
                 return self.centerRatio
             if pos < half:
-                return pos * self.centerRatio / (self.rangeLen - half - (self.rangeLen & 1))
+                return old_div(pos * self.centerRatio, (self.rangeLen - half - (self.rangeLen & 1)))
             else:
                 #ratio is changed if range is even
-                return self.centerRatio  + (pos - half) * (1 - self.centerRatio) / (self.rangeLen - half - 1)
+                return self.centerRatio  + old_div((pos - half) * (1 - self.centerRatio), (self.rangeLen - half - 1))
         except:
             return 0
 
     def getClosestIndex(self, value):
-        return int(round((value - self.minimum) / self.step))
+        return int(round(old_div((value - self.minimum), self.step)))
 #        pos = bisect_left(self.rangeValues, value)
 #        if pos == 0:
 #            return 0
@@ -722,13 +723,13 @@ class _Dial(QtWidgets.QWidget):
         qp.setPen(self.scalePen)
         qp.translate(self.rect().center())
         firstRange = int(self.rangeLen * .5)
-        deltaAngle = self.centerAngle / (firstRange)
+        deltaAngle = old_div(self.centerAngle, (firstRange))
         qp.rotate(self.rangeAngleStart + 90)
         for step in range(1, firstRange + 1):
             qp.rotate(deltaAngle)
             qp.drawLine(self.rangeInnerRadius, 0, self.scaleOuterRadius, 0)
         lastRange = self.rangeLen - firstRange - 1
-        deltaAngle = (self.rangeAngleSpan - self.centerAngle) / lastRange
+        deltaAngle = old_div((self.rangeAngleSpan - self.centerAngle), lastRange)
         for step in range(1, lastRange):
             qp.rotate(deltaAngle)
             qp.drawLine(self.rangeInnerRadius, 0, self.scaleOuterRadius, 0)
@@ -738,7 +739,7 @@ class _Dial(QtWidgets.QWidget):
         qp.save()
         qp.setPen(self.scalePen)
         qp.translate(self.rect().center())
-        deltaAngle = self.rangeAngleSpan / (self.rangeLen - 1)
+        deltaAngle = old_div(self.rangeAngleSpan, (self.rangeLen - 1))
         qp.rotate(self.rangeAngleStart + 90)
         for step in range(1, self.rangeLen - 1):
             qp.rotate(deltaAngle)
@@ -762,7 +763,7 @@ class _Dial(QtWidgets.QWidget):
             pen.setBrush(color)
             pen.setWidthF(arcPenWidth)
 
-        self.rangeOuterRadius = self.currentDialSize / 2
+        self.rangeOuterRadius = old_div(self.currentDialSize, 2)
         self.rangeInnerRadius = self.rangeOuterRadius * self.rangeInnerRatio
         self.scaleOuterRadius = self.rangeOuterRadius * self.rangeScaleRatio
         self.rangeRect.setWidth(self.currentDialSize)
@@ -785,8 +786,8 @@ class _Dial(QtWidgets.QWidget):
         xRatio = math.cos(math.radians(self.angleValue))
         yRatio = math.sin(math.radians(self.angleValue))
         self.cursorRect.moveCenter(QtCore.QPointF(
-            self.dialCenter.x() + self.cursorPosRadius * xRatio * self.dialSize / 2, 
-            self.dialCenter.y() - self.cursorPosRadius * yRatio * self.dialSize / 2)
+            self.dialCenter.x() + old_div(self.cursorPosRadius * xRatio * self.dialSize, 2), 
+            self.dialCenter.y() - old_div(self.cursorPosRadius * yRatio * self.dialSize, 2))
             )
 
     def contextMenu(self, pos):
@@ -817,9 +818,9 @@ class _Dial(QtWidgets.QWidget):
         if event.pos() in self.cursorRect:
             self.mouseMoveEvent = self._mouseMoveRadial
             self.setCursor(QtCore.Qt.ClosedHandCursor)
-        elif squarePos < (self.rect().width() / 2) ** 2:
+        elif squarePos < (old_div(self.rect().width(), 2)) ** 2:
             #inside dial scale
-            if squarePos < (self.dialRect.width() / 2) ** 2:
+            if squarePos < (old_div(self.dialRect.width(), 2)) ** 2:
                 #inside dial
                 self.mouseMoveEvent = self._mouseMoveCoord
                 self.setCursor(QtCore.Qt.SizeAllCursor)
@@ -866,7 +867,7 @@ class _Dial(QtWidgets.QWidget):
     def _mouseMoveRadial(self, event):
         angle = (QtCore.QLineF(self.rect().center(), event.pos()).angle())
         targetAngle = (self.rangeAngleStartMath - angle) % 360
-        if targetAngle > self.rangeAngleSpan + (360 - self.rangeAngleSpan) / 2:
+        if targetAngle > self.rangeAngleSpan + old_div((360 - self.rangeAngleSpan), 2):
             targetAngle = self.rangeAngleStart
             angle = self.rangeAngleStartMath
             #set min value
@@ -874,14 +875,14 @@ class _Dial(QtWidgets.QWidget):
             targetAngle = self.rangeAngleSpan
             angle = (self.rangeAngleStartMath + self.rangeAngleSpanMath) % 360
             #set max value
-        absoluteValue = ((self.rangeAngleStartMath - angle) % 360) / self.rangeAngleSpan
+        absoluteValue = old_div(((self.rangeAngleStartMath - angle) % 360), self.rangeAngleSpan)
         fullRange = self.maximum - self.minimum + 1
         baseRange = fullRange - (fullRange & 1)
         if absoluteValue < self.centerRatio:
-            realValue = self.minimum + baseRange * absoluteValue / (self.centerRatio * 2)
+            realValue = self.minimum + old_div(baseRange * absoluteValue, (self.centerRatio * 2))
         else:
             postRangeLen = fullRange - 2 + (fullRange & 1)
-            realValue = self.minimum + baseRange * .5 + postRangeLen * (absoluteValue - self.centerRatio) / ((1 - self.centerRatio) * 2)
+            realValue = self.minimum + baseRange * .5 + old_div(postRangeLen * (absoluteValue - self.centerRatio), ((1 - self.centerRatio) * 2))
         value = round(realValue)
         if not value in self.rangeValues:
             value = self.getClosestValue(value)

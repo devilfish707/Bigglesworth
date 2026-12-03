@@ -1,4 +1,4 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 # *-* encoding: utf-8 *-*
 
 from Qt import QtCore
@@ -34,11 +34,11 @@ ctrl2sysex = {
     113: 235, 114: 237, 115: 238, 116: 239, 117: 240, 118: 241,   #env4 env
     }
 
-sysex2ctrl = {v: k for k, v in ctrl2sysex.items()}
+sysex2ctrl = {v: k for k, v in list(ctrl2sysex.items())}
 
 class RangeObject(tuple):
     def __init__(self, args):
-        tuple.__init__(self, args)
+        #(the tuple contents are set by tuple.__new__)
         self.minimum, self.maximum, self.step = args
         if (self.minimum, self.maximum) == (0, 1):
             self._range = 0, 1
@@ -86,7 +86,7 @@ class ValuesObject(dict):
 
     def __init__(self, rangeObject, values):
         self.rangeObject = rangeObject
-        dict.__init__(self, zip(rangeObject.fullRange, values))
+        dict.__init__(self, list(zip(rangeObject.fullRange, values)))
 
     def __getitem__(self, value):
 #        print(self.rangeObject.sanitize(value))
@@ -202,18 +202,18 @@ panRange = tuple('left {}'.format(x) for x in range(64, 0, -1)) + ('center', ) +
 filterRouting = ('parallel', 'serial')
 offOn = ('off', 'on')
 onOff = ('on', 'off')
-phaseRange = ('free', ) + tuple(u'{}°'.format(int(round(i*(3-.2)))) for i in range(127))
+phaseRange = ('free', ) + tuple('{}°'.format(int(round(i*(3-.2)))) for i in range(127))
 arpMode = ('off', 'on', 'One Shot', 'Hold')
 arpPattern = ('off', 'User', ) + tuple(str(p) for p in range(16))
 arpLength = ('1/96', '1/48', '1/32', '1/16T', '1/32.', '1/16', '1/8T', '1/16.', '1/8', '1/4T', '1/8.', '1/4', '1/2T', '1/4.', '1/2', '1/1T', '1/2.', '1 bar', '1.5 bars', '2 bars', '2.5 bars', '3 bars', '3.5 bars') +\
-            tuple('{} bars'.format(b) for b in range(4, 10)+range(10, 20, 2)+range(20, 40, 4)+range(40, 65, 8))
+            tuple('{} bars'.format(b) for b in list(range(4, 10))+list(range(10, 20, 2))+list(range(20, 40, 4))+list(range(40, 65, 8)))
 arpOctave = tuple([str(x) for x in range(1, 11)])
 arpDirection = ('Up', 'Down', 'Alt Up', 'Alt Down')
 arpPatternLength = tuple(str(pl) for pl in range(1, 17))
-arpTempoValues = range(40, 90, 2) + range(90, 165) + range(165, 301, 5)
+arpTempoValues = list(range(40, 90, 2)) + list(range(90, 165)) + list(range(165, 301, 5))
 arpTempo = tuple([str(x) for x in arpTempoValues])
-characters = tuple(str(unichr(l)) for l in range(32,127))
-characters = characters + (u'°', )
+characters = tuple(str(chr(l)) for l in range(32,127))
+characters = characters + ('°', )
 effectPolarity = ('positive', 'negative')
 fmSource = ('off', 'Osc 1', 'Osc 2', 'Osc 3', 'Noise', 'LFO 1', 'LFO 2', 'LFO 3', 'FilterEnv', 'AmpEnv', 'Env3', 'Env4')
 oscShapes = ('off', 'Pulse', 'Saw', 'Triangle', 'Sine', 'Alt 1', 'Alt 2', 'Resonant', 'Resonant2', 'MalletSyn', 'Sqr-Sweep', 
@@ -236,7 +236,7 @@ lfoSpeeds = tuple('{} bars'.format(b) for b in tuple(
     v for s in range(7, -1, -1) for v in range(5 * (2**(s + 1)), 5 * (2**s), -2**s)) + \
     (5, 4, 3.5, 3, 2.5, 2, 1.5)) + ('1 bar', ) + \
     tuple('1/{}'.format(d) for d in ('2.', '1T', '2', '4.', '2T', '4', '8.', '4T', '8', '16.', '8T', '16', '32.', '16T', '32', '48'))
-lfoSpeeds = [l for l in lfoSpeeds for r in 0, 1]
+lfoSpeeds = [l for l in lfoSpeeds for r in (0, 1)]
 modSource = ('off', 'LFO 1', 'LFO1*MW', 'LFO 2', 'LFO2*Press', 'LFO 3', 'FilterEnv', 'AmpEnv', 'Env3', 'Env4', 'Keytrack',
     'Velocity', 'Rel. Velo', 'Pressure', 'Poly Press', 'Pitch Bend', 'Mod Wheel', 'Sustain', 'Foot Ctrl', 'BreathCtrl',
     'Control W', 'Control X', 'Control Y', 'Control Z', 'Unisono V.', 'Modifier 1', 'Modifier 2', 'Modifier 3', 'Modifier 4',
@@ -847,7 +847,7 @@ class Parameters(QtCore.QObject):
             widget.blockSignals(True)
             widget.setValue(value)
             widget.blockSignals(False)
-        for child in parameterData[id].children.values():
+        for child in list(parameterData[id].children.values()):
             try:
                 widget = getattr(self.parent(), child.attr)
                 widget.blockSignals(True)
@@ -865,7 +865,7 @@ class Parameters(QtCore.QObject):
         from bigglesworth.const import chr2ord
         data = self[:]
         if name is not None:
-            for i, l in zip(range(363, 379), name.ljust(16)):
+            for i, l in zip(list(range(363, 379)), name.ljust(16)):
                 o = chr2ord.get(l, '?')
                 data[i] = o
         if category is not None:

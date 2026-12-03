@@ -1,6 +1,7 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 import sys, os, re
 
 from copy import deepcopy
@@ -9,13 +10,13 @@ from xml.etree import ElementTree as ET
 from uuid import uuid4
 
 from unidecode import unidecode
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 sys.path.append('../..')
 
 from Qt import QtCore, QtGui, QtWidgets, QtSql
 
-UidColumn, NameColumn, SlotColumn, EditedColumn, DataColumn, PreviewColumn, DumpedColumn, WritableColumn = range(8)
+UidColumn, NameColumn, SlotColumn, EditedColumn, DataColumn, PreviewColumn, DumpedColumn, WritableColumn = list(range(8))
 
 try:
     from Qt import QtMultimedia
@@ -140,7 +141,7 @@ class KeyFrameUndo(QtWidgets.QUndoCommand):
         if not (before and after):
             return
         changed = {}
-        for uuid, oldIndex in before.items():
+        for uuid, oldIndex in list(before.items()):
             if uuid in after:
                 if after[uuid] != oldIndex:
                     changed[uuid] = after[uuid]
@@ -643,7 +644,7 @@ class LocalProxyModel(QtCore.QSortFilterProxyModel):
         elif role == QtCore.Qt.ToolTipRole:
             pm = index.sibling(index.row(), PreviewColumn).data()
             if pm:
-                return '<img src="data:image/png;base64, {}">'.format(pm.toBase64())
+                return '<img src="data:image/png;base64, {}">'.format(bytes(pm.toBase64()).decode())
         return QtCore.QSortFilterProxyModel.data(self, index, role)
 
     def setSortRole(self, role):
@@ -779,7 +780,7 @@ class BlofeldProxyModel(QtCore.QSortFilterProxyModel):
                     'or a previously dumped wavetable'.format(slot)
             pm = index.sibling(index.row(), PreviewColumn).data()
             if pm:
-                pm = '<img src="data:image/png;base64, {}" style="float: left; margin-top: 55px;">'.format(pm.toBase64())
+                pm = '<img src="data:image/png;base64, {}" style="float: left; margin-top: 55px;">'.format(bytes(pm.toBase64()).decode())
                 if uid == 'blofeld':
                     return 'This is an internal Blofeld wave<br/>{}'.format(pm)
             else:
@@ -841,7 +842,7 @@ class NameValidator(QtGui.QValidator):
     def validate(self, input, pos):
         output = ''
         for c in input:
-            if 32 <= ord(c) < 127 or c == u'°':
+            if 32 <= ord(c) < 127 or c == '°':
                 output += c
                 continue
             try:
@@ -1192,7 +1193,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
 
         self.nameValidator = NameValidator()
         self.nameEdit.setValidator(self.nameValidator)
-        self.nameEdit.textEdited.connect(lambda t: self.setWindowTitle(u'Wavetable Editor - {} [*]'.format(t)))
+        self.nameEdit.textEdited.connect(lambda t: self.setWindowTitle('Wavetable Editor - {} [*]'.format(t)))
         self.nameEdit.textEdited.connect(lambda: self.setWindowModified(True))
         self.waveTableScene = WaveTableScene(self)
         self.waveTableScene.waveDoubleClicked.connect(lambda keyFrame: self.setCurrentKeyFrame(keyFrame, True))
@@ -1611,7 +1612,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
             data.append(stream.readQVariant())
 
         root = ET.fromstring(rawXml)
-        if root.tag != 'Bigglesworth' and not 'WaveTableData' in root.getchildren():
+        if root.tag != 'Bigglesworth' and not 'WaveTableData' in list(root):
             return
         typeElement = root.find('WaveTableData')
         iterData = iter(data)
@@ -1623,7 +1624,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
             byteArray = QtCore.QByteArray()
             stream = QtCore.QDataStream(byteArray, QtCore.QIODevice.WriteOnly)
             stream.writeInt(waveCount)
-            stream.writeQVariant(iterData.next())
+            stream.writeQVariant(next(iterData))
 
             wavetableMap[slot] = byteArray
 
@@ -1676,7 +1677,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
             qp = QtGui.QPainter(pixmap)
             qp.setRenderHints(qp.Antialiasing)
             qp.setPen(wavePen)
-            qp.drawPath(paths.next())
+            qp.drawPath(next(paths))
 #            qp.drawLine(0, 0, 128, 72)
             qp.end()
             byteArray = QtCore.QByteArray()
@@ -1779,7 +1780,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
         qp.setPen(QtCore.Qt.NoPen)
         qp.setBrush(QtCore.Qt.black)
         qp.drawRoundedRect(pixmap.rect().adjusted(0, 0, -1, -1), 2, 2)
-        qp.translate(size / 2, size / 2)
+        qp.translate(old_div(size, 2), old_div(size, 2))
 
         qp.setPen(waveColors[4])
         qp.setBrush(self.slopeIconGrad)
@@ -1787,7 +1788,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
         qp.drawRect(-size, 0, size * 2, size)
 
         arrow = QtGui.QPainterPath()
-        arrowSize = size / 8
+        arrowSize = old_div(size, 8)
         arrow.lineTo(-arrowSize, -arrowSize)
         arrow.lineTo(arrowSize, -arrowSize)
         arrow.closeSubpath()
@@ -1912,8 +1913,8 @@ class WaveTableWindow(QtWidgets.QMainWindow):
         self.quantizeBtn.setEnabled(valid)
         self.quantizeSpin.setEnabled(valid)
         if valid:
-            self.quantizeSpin.setMaximum(count / 2)
-            self.quantizeSpin.setValue(count / 4)
+            self.quantizeSpin.setMaximum(old_div(count, 2))
+            self.quantizeSpin.setValue(old_div(count, 4))
             self.quantizeSpin.setPrefix('{}/'.format(count))
         self.smoothEdgesChk.setEnabled(bool(set((0, 127)) & set(indexes)) or not indexes)
 
@@ -1936,11 +1937,11 @@ class WaveTableWindow(QtWidgets.QMainWindow):
             lastValue = keyFrame.values[other]
             if sample < other:
                 ratio = int((value - lastValue) / float(other - sample))
-                sampleRange = range(sample, other)
+                sampleRange = list(range(sample, other))
                 values = list(reversed([value + ratio * s for s in range(len(sampleRange))]))
             else:
                 ratio = int((lastValue - value) / float(sample - other))
-                sampleRange = range(other + 1, sample + 1)
+                sampleRange = list(range(other + 1, sample + 1))
                 values = [value - ratio * s for s in range(len(sampleRange))]
             undo = FreeDrawUndo(self, keyFrame, sampleRange, values, buttonTimer)
         self.undoStack.push(undo)
@@ -2429,7 +2430,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
                 else:
 #                    if not fileInfo.size() % 26240:
                     file.seek(0)
-                    res = self.importSysExData(map(ord, stream.readRawData(fileInfo.size())), created)
+                    res = self.importSysExData(list(stream.readRawData(fileInfo.size())), created)
                     if res:
                         rows.extend(res)
                     else:
@@ -2456,7 +2457,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
 
     def importWaveTableData(self, rawXml, fullData, created=None):
         root = ET.fromstring(rawXml)
-        if root.tag != 'Bigglesworth' and not 'WaveTableData' in root.getchildren():
+        if root.tag != 'Bigglesworth' and not 'WaveTableData' in list(root):
             return
         typeElement = root.find('WaveTableData')
 #        count = int(typeElement.find('Count'))
@@ -2470,7 +2471,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
             byteArray = QtCore.QByteArray()
             stream = QtCore.QDataStream(byteArray, QtCore.QIODevice.WriteOnly)
             stream.writeInt(waveCount)
-            stream.writeQVariant(iterData.next())
+            stream.writeQVariant(next(iterData))
 
             row = self.localProxy.rowCount()
             self.localProxy.insertRows(row, 1)
@@ -2511,8 +2512,8 @@ class WaveTableWindow(QtWidgets.QMainWindow):
         if len(sysexData) == 408 and sysexData[:2] == [IDW, IDE] and sysexData[3] == WTBD and sysexData[5] == wave:
             values = []
             bitValues = iter(sysexData[7:391])
-            for s in xrange(128):
-                value = (bitValues.next() << 14) + (bitValues.next() << 7) + bitValues.next()
+            for s in range(128):
+                value = (next(bitValues) << 14) + (next(bitValues) << 7) + next(bitValues)
                 if value >= 1048576:
                     value -= 2097152
                 values.append(value)
@@ -2536,7 +2537,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
                         currentTable.append(values)
                         if len(currentTable) == 64:
                             slot = sysexData[4]
-                            name = ''.join([str(unichr(l)) for l in sysexData[391:405]])
+                            name = ''.join([str(chr(l)) for l in sysexData[391:405]])
                             print(slot, name)
                             row = self.localProxy.rowCount()
                             self.localProxy.insertRows(row, 1)
@@ -2571,13 +2572,13 @@ class WaveTableWindow(QtWidgets.QMainWindow):
             while wave <= 63:
                 try:
                     #ignore INIT
-                    data.next()
+                    next(data)
                     sysexData = []
-                    value = data.next()
+                    value = next(data)
                     while value != 0xf7:
                         sysexData.append(value)
                         try:
-                            value = data.next()
+                            value = next(data)
                         except Exception as e:
                             print('inner', e)
                             break
@@ -2593,7 +2594,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
                     break
             else:
                 slot = sysexData[4]
-                name = ''.join([str(unichr(l)) for l in sysexData[391:405]])
+                name = ''.join([str(chr(l)) for l in sysexData[391:405]])
                 row = self.localProxy.rowCount()
                 self.localProxy.insertRows(row, 1)
                 snapshot = []
@@ -2646,7 +2647,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
 
         sysexList = []
         nameData = []
-        for l in name.ljust(14, u' '):
+        for l in name.ljust(14, ' '):
             try:
                 c = ord(l)
                 assert 32 <= c <= 126
@@ -2898,9 +2899,9 @@ class WaveTableWindow(QtWidgets.QMainWindow):
         return res
 
     def getNameFromDump(self, req):
-        if isinstance(req, (int, long)):
+        if isinstance(req, int):
             return self.dumpModel.index(req + 6, NameColumn).data()
-        if isinstance(req, (str, unicode)):
+        if isinstance(req, str):
             found = self.dumpModel.match(self.dumpModel.index(0, UidColumn), QtCore.Qt.DisplayRole, req, flags=QtCore.Qt.MatchExactly)[0]
             return found.sibling(found.row(), NameColumn).data()
 
@@ -3058,19 +3059,19 @@ class WaveTableWindow(QtWidgets.QMainWindow):
     def sendData(self):
         if self.currentSysexData:
 #            print('sending sysex {}'.format(len(sysex)))
-            sysex = map(int, self.currentSysexData.pop())
+            sysex = list(map(int, self.currentSysexData.pop()))
             self.midiEvent.emit(SysExEvent(1, sysex))
             self.dumpTimer.start()
             return
         elif not self.stopped and self.sysexList:
 #            print('new wavetable, sending first sysex')
             self.currentSysexData = self.sysexList.pop(0)
-            sysex = map(int, self.currentSysexData.pop())
+            sysex = list(map(int, self.currentSysexData.pop()))
             self.midiEvent.emit(SysExEvent(1, sysex))
             self.dumpTimer.start()
 
         #remember that the actual slot index is +6
-        self.dumpModel.setData(self.dumpModel.index(self.slotToSave.next() + 6, DumpedColumn), 1)
+        self.dumpModel.setData(self.dumpModel.index(next(self.slotToSave) + 6, DumpedColumn), 1)
         self.dumpModel.submitAll()
 
     def save(self, addDump=False):

@@ -13,7 +13,7 @@ class InitEmptySlotsDialog(QtWidgets.QDialog):
         for row in range(2):
             items = []
             for column in range(4):
-                item = QtGui.QStandardItem('Bank ' + banks.next())
+                item = QtGui.QStandardItem('Bank ' + next(banks))
                 item.setCheckable(True)
                 items.append(item)
                 self.bankItems.append(item)

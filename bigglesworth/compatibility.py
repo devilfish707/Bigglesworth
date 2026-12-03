@@ -1,26 +1,206 @@
 import sys
+import pickle
 import functools
 
 from Qt import QtCore, QtGui, QtWidgets
 
 #things that Qt.py doesn't import as we need
-from PyQt4.QtCore import qCompress, qUncompress
+from PyQt5.QtCore import qCompress, qUncompress, QStandardPaths, QIdentityProxyModel
+from PyQt5.QtGui import QIconEngine, QTransform
+from PyQt5.QtWidgets import (QStyleOptionFrame, QStyleOptionTab, QStyleOptionTabWidgetFrame, 
+    QStyleOptionViewItem)
 QtCore.qCompress = qCompress
 QtCore.qUncompress = qUncompress
+QtCore.QStandardPaths = QStandardPaths
+QtCore.QIdentityProxyModel = QIdentityProxyModel
 
-from PyQt4.QtGui import (
-    QIconEngineV2, QMatrix, 
-    QStyleOptionFrameV2, QStyleOptionFrameV3, 
-    QStyleOptionTabV3, QStyleOptionTabWidgetFrameV2, QStyleOptionViewItemV4)
+#Qt4 classes that were merged into their base classes in Qt5
+QtGui.QIconEngine = QtGui.QIconEngineV2 = QIconEngine
+QtGui.QTransform = QtGui.QMatrix = QTransform
 
-QtGui.QIconEngineV2 = QIconEngineV2
-QtGui.QMatrix = QMatrix
+QtWidgets.QStyleOptionFrameV2 = QtWidgets.QStyleOptionFrameV3 = QStyleOptionFrame
+QtWidgets.QStyleOptionTabV3 = QStyleOptionTab
+QtWidgets.QStyleOptionTabWidgetFrameV2 = QStyleOptionTabWidgetFrame
+QtWidgets.QStyleOptionViewItemV4 = QStyleOptionViewItem
 
-QtWidgets.QStyleOptionFrameV2 = QStyleOptionFrameV2
-QtWidgets.QStyleOptionFrameV3 = QStyleOptionFrameV3
-QtWidgets.QStyleOptionTabV3 = QStyleOptionTabV3
-QtWidgets.QStyleOptionTabWidgetFrameV2 = QStyleOptionTabWidgetFrameV2
-QtWidgets.QStyleOptionViewItemV4 = QStyleOptionViewItemV4
+
+#Qt4 API that was renamed or removed in Qt5 (the code base was written for PyQt4)
+
+def _alias(cls, oldName, newName):
+    if not hasattr(cls, oldName) and hasattr(cls, newName):
+        setattr(cls, oldName, getattr(cls, newName))
+
+_alias(QtWidgets.QHeaderView, 'setResizeMode', 'setSectionResizeMode')
+_alias(QtWidgets.QHeaderView, 'resizeMode', 'sectionResizeMode')
+_alias(QtWidgets.QHeaderView, 'setClickable', 'setSectionsClickable')
+_alias(QtWidgets.QHeaderView, 'isClickable', 'sectionsClickable')
+_alias(QtWidgets.QHeaderView, 'setMovable', 'setSectionsMovable')
+_alias(QtWidgets.QHeaderView, 'isMovable', 'sectionsMovable')
+_alias(QtWidgets.QGraphicsItem, 'setAcceptsHoverEvents', 'setAcceptHoverEvents')
+_alias(QtWidgets.QGraphicsItem, 'acceptsHoverEvents', 'acceptHoverEvents')
+
+if not hasattr(QtWidgets.QLayout, 'setMargin'):
+    def _setMargin(self, margin):
+        self.setContentsMargins(margin, margin, margin, margin)
+    QtWidgets.QLayout.setMargin = _setMargin
+
+if not hasattr(QtGui.QWheelEvent, 'delta'):
+    def _wheelDelta(self):
+        delta = self.angleDelta()
+        return delta.y() if abs(delta.y()) >= abs(delta.x()) else delta.x()
+    QtGui.QWheelEvent.delta = _wheelDelta
+
+if not hasattr(QtGui.QWheelEvent, 'orientation'):
+    def _wheelOrientation(self):
+        delta = self.angleDelta()
+        return QtCore.Qt.Vertical if abs(delta.y()) >= abs(delta.x()) else QtCore.Qt.Horizontal
+    QtGui.QWheelEvent.orientation = _wheelOrientation
+
+def legacyWheelEvent(pos, globalPos, delta, buttons, modifiers, orientation=QtCore.Qt.Vertical):
+    #replacement for the Qt4 QWheelEvent(pos, globalPos, delta, buttons, modifiers, orient) constructor
+    angle = QtCore.QPoint(0, delta) if orientation == QtCore.Qt.Vertical else QtCore.QPoint(delta, 0)
+    return QtGui.QWheelEvent(QtCore.QPointF(pos), QtCore.QPointF(globalPos), QtCore.QPoint(), angle, 
+        buttons, modifiers, QtCore.Qt.NoScrollPhase, False)
+
+#QDesktopServices.storageLocation() was replaced by QStandardPaths.writableLocation()
+_storageLocations = {
+    'DesktopLocation': QStandardPaths.DesktopLocation, 
+    'DocumentsLocation': QStandardPaths.DocumentsLocation, 
+    'FontsLocation': QStandardPaths.FontsLocation, 
+    'ApplicationsLocation': QStandardPaths.ApplicationsLocation, 
+    'MusicLocation': QStandardPaths.MusicLocation, 
+    'MoviesLocation': QStandardPaths.MoviesLocation, 
+    'PicturesLocation': QStandardPaths.PicturesLocation, 
+    'TempLocation': QStandardPaths.TempLocation, 
+    'HomeLocation': QStandardPaths.HomeLocation, 
+    'DataLocation': QStandardPaths.AppLocalDataLocation, 
+    'CacheLocation': QStandardPaths.CacheLocation, 
+    }
+for _name, _location in _storageLocations.items():
+    setattr(QtGui.QDesktopServices, _name, _location)
+
+def _storageLocation(location):
+    return QStandardPaths.writableLocation(location)
+QtGui.QDesktopServices.storageLocation = staticmethod(_storageLocation)
+
+#PyQt5 file dialogs return a (path(s), selectedFilter) tuple, PyQt4 (API v2) only returned the path(s)
+def _wrapFileDialog(name):
+    original = getattr(QtWidgets.QFileDialog, name)
+    def wrapper(*args, **kwargs):
+        return original(*args, **kwargs)[0]
+    setattr(QtWidgets.QFileDialog, name, staticmethod(wrapper))
+for _name in ('getOpenFileName', 'getOpenFileNames', 'getSaveFileName'):
+    _wrapFileDialog(_name)
+
+#PyQt4 on Python 2 (and PyQt5 up to Python 3.9) silently truncated floats passed where Qt
+#expects an int; since Python 3.10 that raises a TypeError. The original code relies on that
+#a lot (e.g. "QRect.adjusted(x * .5, ...)", "setFixedHeight(height * 1.5)"), so the following
+#methods retry the call with truncated values if the call fails and float arguments were given.
+#Calls that are valid as they are (e.g. the QRectF/qreal overloads) are not affected.
+def _isFloat(value):
+    return isinstance(value, float)
+
+def _floatTolerant(cls, name, static=False):
+    #sip adds methods to the class dictionary lazily, getattr() ensures that they exist
+    original = getattr(cls, name, None)
+    if original is None:
+        return
+    def wrapper(*args, **kwargs):
+        try:
+            return original(*args, **kwargs)
+        except TypeError:
+            if not any(map(_isFloat, args)) and not any(map(_isFloat, kwargs.values())):
+                raise
+            return original(*[int(a) if _isFloat(a) else a for a in args], 
+                **{k:(int(v) if _isFloat(v) else v) for k, v in kwargs.items()})
+    wrapper.__name__ = name
+    wrapper.__doc__ = getattr(original, '__doc__', None)
+    setattr(cls, name, staticmethod(wrapper) if static else wrapper)
+
+_floatTolerantMethods = (
+    (QtCore.QRect, ('adjust', 'adjusted', 'translate', 'translated', 'setRect', 'setCoords', 
+        'setX', 'setY', 'setWidth', 'setHeight', 'setLeft', 'setRight', 'setTop', 'setBottom', 
+        'moveTo', 'moveLeft', 'moveRight', 'moveTop', 'moveBottom', 'marginsAdded', 'marginsRemoved')), 
+    (QtCore.QPoint, ('setX', 'setY')), 
+    (QtCore.QSize, ('setWidth', 'setHeight', 'scale', 'scaled')), 
+    (QtCore.QLine, ('setLine', 'translate', 'translated')), 
+    (QtCore.QTimer, ('setInterval', 'start')), 
+    (QtGui.QColor, ('setAlpha', 'setRed', 'setGreen', 'setBlue', 'setRgb', 'setHsv', 'setHsl', 
+        'setCmyk', 'lighter', 'darker', 'light', 'dark')), 
+    (QtGui.QFont, ('setPointSize', 'setPixelSize', 'setWeight', 'setStretch')), 
+    (QtGui.QPen, ('setWidth', )), 
+    (QtGui.QPixmap, ('scaled', 'scaledToWidth', 'scaledToHeight', 'copy')), 
+    (QtGui.QImage, ('scaled', 'scaledToWidth', 'scaledToHeight', 'copy', 'pixel', 'setPixel', 'pixelColor')), 
+    (QtGui.QPainter, ('drawText', 'drawPixmap', 'drawImage', 'drawRect', 'drawEllipse', 'drawLine', 
+        'fillRect', 'drawRoundedRect', 'drawRoundRect', 'drawArc', 'drawPie', 'drawChord', 'drawPoint', 
+        'drawTiledPixmap', 'eraseRect', 'setClipRect', 'setViewport', 'setWindow', 'setBrushOrigin')), 
+    (QtGui.QFontMetrics, ('boundingRect', 'elidedText', 'size')), 
+    (QtGui.QRegion, ('translate', 'translated')), 
+    (QtWidgets.QWidget, ('resize', 'move', 'setGeometry', 'setFixedSize', 'setFixedWidth', 'setFixedHeight', 
+        'setMinimumSize', 'setMinimumWidth', 'setMinimumHeight', 'setMaximumSize', 'setMaximumWidth', 
+        'setMaximumHeight', 'setContentsMargins', 'scroll', 'update', 'repaint', 'setBaseSize', 'setSizeIncrement')), 
+    (QtWidgets.QLayout, ('setSpacing', 'setContentsMargins')), 
+    (QtWidgets.QBoxLayout, ('addSpacing', 'insertSpacing', 'addStretch', 'insertStretch', 'setStretch', 
+        'addStrut')), 
+    (QtWidgets.QGridLayout, ('setRowStretch', 'setColumnStretch', 'setRowMinimumHeight', 
+        'setColumnMinimumWidth', 'setHorizontalSpacing', 'setVerticalSpacing')), 
+    (QtWidgets.QHeaderView, ('setDefaultSectionSize', 'setMinimumSectionSize', 'setMaximumSectionSize', 
+        'resizeSection')), 
+    (QtWidgets.QTableView, ('setColumnWidth', 'setRowHeight')), 
+    (QtWidgets.QTreeView, ('setColumnWidth', 'setIndentation')), 
+    (QtWidgets.QAbstractSlider, ('setValue', 'setRange', 'setMinimum', 'setMaximum', 'setSingleStep', 
+        'setPageStep', 'setSliderPosition')), 
+    (QtWidgets.QSpinBox, ('setValue', 'setRange', 'setMinimum', 'setMaximum', 'setSingleStep')), 
+    (QtWidgets.QProgressBar, ('setValue', 'setRange', 'setMinimum', 'setMaximum')), 
+    (QtWidgets.QProgressDialog, ('setValue', 'setRange', 'setMinimum', 'setMaximum')), 
+    (QtWidgets.QFrame, ('setLineWidth', 'setMidLineWidth')), 
+    (QtWidgets.QAbstractItemView, ('setIconSize', )), 
+    (QtWidgets.QLabel, ('setIndent', 'setMargin')), 
+    (QtWidgets.QTextEdit, ('setTabStopWidth', )), 
+    (QtWidgets.QPlainTextEdit, ('setTabStopWidth', )), 
+    )
+
+for _cls, _methods in _floatTolerantMethods:
+    for _method in _methods:
+        _floatTolerant(_cls, _method)
+_floatTolerant(QtCore.QTimer, 'singleShot', static=True)
+_floatTolerant(QtCore.QThread, 'msleep', static=True)
+_floatTolerant(QtCore.QThread, 'usleep', static=True)
+
+
+#Data saved by the Python 2 version (wavetable presets, .bwt files, old libraries) contains
+#Python 2 pickles (stored by PyQt as PyQt_PyObject); numpy scalars and byte strings in them
+#can only be read with the 'latin1' encoding. PyQt5 uses pickle.loads for that.
+_pickleLoads = pickle.loads
+def _compatPickleLoads(data, *args, **kwargs):
+    try:
+        return _pickleLoads(data, *args, **kwargs)
+    except UnicodeDecodeError:
+        if 'encoding' in kwargs:
+            raise
+        kwargs['encoding'] = 'latin1'
+        return _pickleLoads(data, *args, **kwargs)
+pickle.loads = _compatPickleLoads
+
+#In Python 3 PyQt5 value types are unhashable (PyQt4 on Python 2 used the object id);
+#some parts of the code use them as dictionary keys or set members.
+def _setHash(cls, func):
+    try:
+        hash(cls())
+    except TypeError:
+        try:
+            cls.__hash__ = func
+        except Exception:
+            pass
+
+_setHash(QtCore.QSize, lambda self: hash(('QSize', self.width(), self.height())))
+_setHash(QtCore.QSizeF, lambda self: hash(('QSizeF', self.width(), self.height())))
+_setHash(QtCore.QPoint, lambda self: hash(('QPoint', self.x(), self.y())))
+_setHash(QtCore.QPointF, lambda self: hash(('QPointF', self.x(), self.y())))
+_setHash(QtCore.QRect, lambda self: hash(('QRect', self.x(), self.y(), self.width(), self.height())))
+_setHash(QtCore.QRectF, lambda self: hash(('QRectF', self.x(), self.y(), self.width(), self.height())))
+_setHash(QtCore.QLineF, lambda self: hash(('QLineF', self.x1(), self.y1(), self.x2(), self.y2())))
+_setHash(QtGui.QColor, lambda self: hash(('QColor', self.rgba())))
 
 class CustomStyle(QtWidgets.QCommonStyle):
     iconSizeSmall = (

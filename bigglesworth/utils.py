@@ -1,10 +1,11 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 from os import path
 import json
 
-from PyQt4 import QtCore, QtGui, uic
+from PyQt5 import QtCore, QtGui, uic
 from bigglesworth.const import foregroundRole, backgroundRole, ord2chr
 from bigglesworth.libs import midifile
 
@@ -22,7 +23,7 @@ def getCardinal(value):
 
 def getQtFlags(flags, enum, module=QtCore.Qt, values=False):
     results = {}
-    for k, v in module.__dict__.items():
+    for k, v in list(module.__dict__.items()):
         if isinstance(v, enum) and flags & v:
             results[int(v)] = k
     if not values:
@@ -45,7 +46,7 @@ def readMidContents(filePath, check=False):
 def readSyxContents(filePath, check=False):
     try:
         with open(filePath, 'rb') as raw:
-            data = map(ord, raw.read())
+            data = list(raw.read())
         if not data or (data[0] != 0xf0 or data[-1] != 0xf7):
             print('qtf', data[0], data[-1])
             return False
@@ -85,24 +86,24 @@ def elapsedFrom(date):
     for t, d in (('s', 60), ('m', 60), ('h', 24), ('d', 31), ('m', 12)):
         if delta < d:
             return '{}{}'.format(delta, t)
-        delta /= d
+        delta = old_div(delta, d)
     return '???'
 
 def getChar(o):
     if 32 <= o <= 126:
-        return unichr(o)
+        return chr(o)
     if o == 127:
-        return u'°'
+        return '°'
     return '?'
 
 def getName(values):
-    return u''.join(ord2chr[c] for c in values)
+    return ''.join(ord2chr[c] for c in values)
 
 def getCharacter(o):
     if 32 <= o <= 126:
-        return unichr(o)
+        return chr(o)
     if o == 127:
-        return u'°'
+        return '°'
     return '?'
 
 def getQColor(variant):
@@ -176,7 +177,7 @@ def _makeEnum(value=5):
         cls = self.__class__
         found = False
         while not found:
-            for k, v in cls.__dict__.items():
+            for k, v in list(cls.__dict__.items()):
                 if v == propertyWrapper:
                     enum = EnumClass(value, k)
                     setattr(self.__class__, k, enum)

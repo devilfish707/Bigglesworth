@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 from copy import deepcopy
 import numpy as np
 from uuid import UUID
@@ -96,20 +97,20 @@ class KeyFrames(QtCore.QObject):
 
     def setValues(self, index, data):
         if len(data) == 1:
-            self.setValue(index, data.keys()[0], data.values()[0])
+            self.setValue(index, list(data.keys())[0], list(data.values())[0])
 #            self.get(index).setValue(values.keys()[0], values.values()[0])
         else:
             if isinstance(data, dict):
-                samples = data.keys()
-                values = data.values()
+                samples = list(data.keys())
+                values = list(data.values())
             elif isinstance(data[0], (float, int, np.floating)):
-                samples = range(128)
+                samples = list(range(128))
                 values = data
             else:
-                samples, values = zip(*data)
-            values = map(self.sanitize, values)
+                samples, values = list(zip(*data))
+            values = list(map(self.sanitize, values))
             valueList = self.fullValues[index]
-            data = zip(samples, values)
+            data = list(zip(samples, values))
             for sample, value in data:
                 valueList[sample] = value
             self.get(index).setWaveValues(data)
@@ -128,21 +129,21 @@ class KeyFrames(QtCore.QObject):
                         invalidTransforms[item.prevWaveIndex] = item
             prevTransform = None
             sourceData = iter(sourceData)
-            indexRange = range(start, start + count)
+            indexRange = list(range(start, start + count))
             for w in range(64):
                 keyFrame = self.fullList[w]
                 if keyFrame:
                     keyFrames.append(keyFrame)
                     allItems.append(keyFrame)
                     if w in indexRange:
-                        data[w] = sourceData.next()
+                        data[w] = next(sourceData)
                         if prevTransform and prevTransform.nextItem != keyFrame:
                             prevTransform.setNextItem(keyFrame)
                     prevTransform = keyFrame.nextTransform
                     if prevTransform:
                         allItems.append(prevTransform)
                 elif w in indexRange:
-                    data[w] = sourceData.next()
+                    data[w] = next(sourceData)
                     keyFrame = SampleItem(self)
                     allItems.append(keyFrame)
                     self.fullList[w] = keyFrame
@@ -159,7 +160,7 @@ class KeyFrames(QtCore.QObject):
             prevTransform = None
             sourceData = iter(sourceData)
             for w in range(64):
-                data[w] = sourceData.next()
+                data[w] = next(sourceData)
                 keyFrame = SampleItem(self)
                 allItems.append(keyFrame)
                 self.fullList[w] = keyFrame
@@ -178,10 +179,10 @@ class KeyFrames(QtCore.QObject):
         for item in self.allItems:
             self.layout.addItem(item)
         if fromFile:
-            for index, data in data.items():
+            for index, data in list(data.items()):
                 self.setValues(index, list(data * pow20))
         else:
-            for index, data in data.items():
+            for index, data in list(data.items()):
                 self.setValues(index, list(data))
         self.changing = False
 
@@ -213,7 +214,7 @@ class KeyFrames(QtCore.QObject):
     def setDataFromDropSelection(self, data, dropData):
         targets, overwrite, movedBefore, movedAfter = dropData
 #        changed = []
-        targetRange = range(min(targets), max(targets) + 1)
+        targetRange = list(range(min(targets), max(targets) + 1))
         invalidTransforms = {}
         for item in self.allItems:
             if isinstance(item, WaveTransformItem) and not item.isValid() and \
@@ -230,7 +231,7 @@ class KeyFrames(QtCore.QObject):
     def setValuesFromDrop(self, dropValues, dropData, fromFile=False):
         targets, overwrite, movedBefore, movedAfter = dropData
         changed = []
-        targetRange = range(min(targets), max(targets) + 1)
+        targetRange = list(range(min(targets), max(targets) + 1))
         invalidTransforms = {}
         for item in self.allItems:
             if isinstance(item, WaveTransformItem) and not item.isValid() and \
@@ -439,8 +440,8 @@ class KeyFrames(QtCore.QObject):
         items = iter(self.allItems)
         while True:
             try:
-                assert isinstance(items.next(), SampleItem)
-                assert isinstance(items.next(), WaveTransformItem)
+                assert isinstance(next(items), SampleItem)
+                assert isinstance(next(items), WaveTransformItem)
             except StopIteration:
                 return True
             except AssertionError:
@@ -653,8 +654,8 @@ class KeyFrames(QtCore.QObject):
             newIndexes[keyFrame] = newIndex
             self.fullList[newIndex] = keyFrame
             self.fullValues[newIndex] = values[keyFrame]
-        for keyFrame, index in prevIndexes.items():
-            if index not in newIndexes.values():
+        for keyFrame, index in list(prevIndexes.items()):
+            if index not in list(newIndexes.values()):
                 self.fullList[index] = None
                 self.fullValues[index] = baseSineValues[:]
         if newIndex < 63 and self.keyFrames[-1] == keyFrame and not isinstance(self.allItems[-1], WaveTransformItem):
@@ -663,7 +664,7 @@ class KeyFrames(QtCore.QObject):
             self.layout.addItem(transform)
         print(self.keyFrames, self.fullList)
         self.scene.waveTableChanged.emit()
-        [k.indexChanged.emit(i) for k, i in newIndexes.items()]
+        [k.indexChanged.emit(i) for k, i in list(newIndexes.items())]
         self.clean = False
         self.changed.emit()
 
@@ -837,7 +838,7 @@ class KeyFrames(QtCore.QObject):
                 keyFrames.append(item)
                 fullList[index] = item
                 self.fullValues[index] = values
-                item.setWaveValues(zip(range(128), values))
+                item.setWaveValues(list(zip(list(range(128)), values)))
                 allItems.append(item)
                 prevItem = item
                 if prevTransform:
@@ -944,13 +945,13 @@ class KeyFrames(QtCore.QObject):
 #            arrays = [np.concatenate((np.array(self.keyFrames[0].values), ) * multiplier)]
             arrays = []
             iterFrames = iter(self.keyFrames)
-            firstFrame = currentFrame = iterFrames.next()
+            firstFrame = currentFrame = next(iterFrames)
             currentIndex = 0
 #            currentValues = self.fullValues[0]
             prevValues = np.array(self.keyFrames[0].nextTransform.valuesAtBeginning())
             while True:
                 try:
-                    nextFrame = iterFrames.next()
+                    nextFrame = next(iterFrames)
                     nextIndex = nextFrame.index
                 except:
                     nextFrame = firstFrame
@@ -1022,11 +1023,11 @@ class KeyFrames(QtCore.QObject):
         self.currentNote = note
         self.multiplier = multiplier
 
-        noteRatio = sampleRate / 128. / noteFrequency(note) * 2
+        noteRatio = old_div(sampleRate / 128., noteFrequency(note)) * 2
 
         base = np.concatenate(arrays) / float(pow22)
         fullRange = np.arange(len(base))
-        count = np.arange(len(base) * noteRatio) / noteRatio
+        count = old_div(np.arange(len(base) * noteRatio), noteRatio)
 
         self.fullAudioValues = np.interp(count, fullRange, base)
         waveRatio = float(len(self.fullAudioValues)) / len(base)
@@ -1034,7 +1035,7 @@ class KeyFrames(QtCore.QObject):
 #        self.sampleRatio = (sampleRate / 128. / waveRatio * 2) / multiplier
 #        print('diff', self.sampleRatio, noteFrequency(note) / multiplier)
         #this is an approximation :-(
-        self.sampleRatio = ((sampleRate / 128. / waveRatio * 2) / multiplier) ** 2 / (noteFrequency(note) / multiplier)
+        self.sampleRatio = old_div((old_div((old_div(sampleRate / 128., waveRatio) * 2), multiplier)) ** 2, (old_div(noteFrequency(note), multiplier)))
         self.fullClean = True
         return self.fullAudioValues
 

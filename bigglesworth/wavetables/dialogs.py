@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 import numpy as np
 
 from xml.etree import ElementTree as ET
@@ -74,7 +75,7 @@ class WaveTableArchiver(QtWidgets.QDialog):
         fileItem.setEditable(False)
         fileItem.setData(fileInfo, FileInfoRole)
         fileItem.setData(filePath, FilePathRole)
-        fileItem.setData([waveData[p:p+128] for p in xrange(0, len(waveData), 128)], WaveDataRole)
+        fileItem.setData([waveData[p:p+128] for p in range(0, len(waveData), 128)], WaveDataRole)
         slotCount = self.fileModel.rowCount()
         if slotCount:
             for slot in range(1, slotCount + 1):
@@ -308,7 +309,7 @@ class AdvancedProgressBar(QtWidgets.QProgressBar):
 
     def text(self):
         percent = QtWidgets.QProgressBar.text(self)
-        return '{}/{} ({}%)'.format(self.value() / 64, self.count / 64, percent)
+        return '{}/{} ({}%)'.format(old_div(self.value(), 64), old_div(self.count, 64), percent)
 
     def setCount(self, count):
         self.count = count * 64
@@ -416,7 +417,7 @@ class Dumper(QtWidgets.QDialog):
         elapsed = self.elapsed.elapsed() * .001
         self.elapsedLbl.setText(parseTime(elapsed, floatSeconds=False))
         if elapsed > 5 and self.current:
-            ratio = elapsed / self.current
+            ratio = old_div(elapsed, self.current)
             remaining = (total - self.current) * ratio
             if remaining < 10:
                 self.remainingLbl.setText('Almost done...')

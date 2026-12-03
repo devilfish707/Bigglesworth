@@ -1,13 +1,24 @@
+from bigglesworth.py3compat import old_div
 import sys
 from collections import namedtuple
 from math import sin, pi, sqrt
 import datetime
 currentTime = datetime.datetime.now
 
-import samplerate
+try:
+    import samplerate
+except ImportError:
+    #python-samplerate is optional, fall back to a simple linear interpolation
+    samplerate = None
 import numpy as np
 from Qt import QtCore, QtGui, QtWidgets, QtMultimedia
-import pyaudio
+try:
+    import pyaudio
+    PYAUDIO = True
+except ImportError:
+    #PyAudio (PortAudio) is optional, QtMultimedia is used if it is not installed
+    pyaudio = None
+    PYAUDIO = False
 
 from bigglesworth.utils import loadUi, setBold, setItalic
 from bigglesworth.wavetables.utils import sineValues, defaultBufferSize
@@ -35,7 +46,20 @@ paSampleSizes = {
     8: pyaudio.paInt8, 
     16: pyaudio.paInt16, 
     32: pyaudio.paFloat32, 
-}
+} if PYAUDIO else {}
+
+
+def resample(waveData, ratio):
+    if samplerate is not None:
+        return samplerate.resample(waveData, ratio, 0)
+    #linear interpolation, for each channel
+    length = waveData.shape[0]
+    newLength = max(1, int(round(length * ratio)))
+    sourcePos = np.arange(length)
+    targetPos = np.linspace(0, length - 1, newLength)
+    if waveData.ndim == 1:
+        return np.interp(targetPos, sourcePos, waveData)
+    return np.column_stack([np.interp(targetPos, sourcePos, waveData[:, c]) for c in range(waveData.shape[1])])
 
 channelsLabels = {
     1: 'Mono', 
@@ -191,7 +215,7 @@ class PyAudioDevice(object):
 class PyAudioOutput(QtCore.QObject):
     notify = QtCore.pyqtSignal(float)
     stateChanged = QtCore.pyqtSignal(int)
-    ActiveState, SuspendedState, StoppedState, IdleState = range(4)
+    ActiveState, SuspendedState, StoppedState, IdleState = list(range(4))
 
     def __init__(self, audioDevice, format, parent=None, bufferSize=1024):
         QtCore.QObject.__init__(self, parent)
@@ -303,7 +327,7 @@ class AudioDeviceProber(QtCore.QObject):
 
 
 class AudioSettingsDialog(QtWidgets.QDialog):
-    Best, Medium, Fastest, Zero, Linear = range(5)
+    Best, Medium, Fastest, Zero, Linear = list(range(5))
 
     def __init__(self, parent, player):
         QtWidgets.QDialog.__init__(self, parent)
@@ -324,6 +348,9 @@ class AudioSettingsDialog(QtWidgets.QDialog):
         else:
             self.pyAudioRadio.setChecked(True)
         self.backendDict = {self.qtMultimediaRadio: 'qt', self.pyAudioRadio: 'py'}
+        if not PYAUDIO:
+            self.pyAudioRadio.setEnabled(False)
+            self.pyAudioRadio.setToolTip('PyAudio is not installed')
         self.backendGroup.buttonClicked.connect(self.setBackend)
 
         self.popup.setStandardButtons(self.popup.NoButton)
@@ -409,7 +436,7 @@ class AudioSettingsDialog(QtWidgets.QDialog):
         waveData = np.concatenate((attack, sustain, decay, np.multiply(sineBase, 0)))
         waveData = np.multiply(waveData, 32768 * .5).astype('int16')
         buffer = QtCore.QBuffer(self)
-        buffer.setData(waveData.tostring())
+        buffer.setData(waveData.tobytes())
         buffer.open(QtCore.QIODevice.ReadOnly)
         buffer.seek(0)
         try:
@@ -428,8 +455,8 @@ class AudioSettingsDialog(QtWidgets.QDialog):
             else:
                 self.testDeviceBtn.setEnabled(False)
                 return
-            interface = pyaudio.PyAudio()
             if self.backend != 'qt':
+                interface = pyaudio.PyAudio()
                 default = interface.get_default_output_device_info()
                 for row in range(self.deviceModel.rowCount()):
                     if self.deviceModel.item(row).data(DeviceRole).deviceName() == default['name']:
@@ -531,7 +558,7 @@ class WaveIODevice(QtCore.QIODevice):
         elif volume < 1:
             return pow(2.0, (sqrt(sqrt(sqrt(volume))) * 192 - 192.)/6.0)
         else:
-            return 1 + sin((volume - 1) * pi / 2)
+            return 1 + sin(old_div((volume - 1) * pi, 2))
 
     def setVolume(self, volume):
         self.outputWaveData = np.multiply(self.currentWaveData, self.volumeMultiplier(volume)).astype('int16')
@@ -543,30 +570,30 @@ class WaveIODevice(QtCore.QIODevice):
 
             if info.samplerate != self.player.sampleRate:
                 #ratio is output/input
-                waveData = samplerate.resample(waveData, self.player.sampleRate / float(info.samplerate), 0)
+                waveData = resample(waveData, self.player.sampleRate / float(info.samplerate))
 
             if info.channels == 1:
-                waveData = waveData.repeat(2, axis=1)/2
+                waveData = old_div(waveData.repeat(2, axis=1), 2)
             elif info.channels == 2:
                 pass
             elif info.channels == 3:
                 front = waveData[:, [0, 1]]/1.5
-                center = waveData[:, [2]].repeat(2, axis=1)/2
+                center = old_div(waveData[:, [2]].repeat(2, axis=1), 2)
                 waveData = front + center
             elif info.channels == 4:
-                front = waveData[:, [0, 1]]/2
-                rear = waveData[:, [2, 3]]/2
+                front = old_div(waveData[:, [0, 1]], 2)
+                rear = old_div(waveData[:, [2, 3]], 2)
                 waveData = front + rear
             elif info.channels == 5:
                 front = waveData[:, [0, 1]]/2.5
                 rear = waveData[:, [2, 3]]/2.5
-                center = waveData[:, [4]].repeat(2, axis=1)/2
+                center = old_div(waveData[:, [4]].repeat(2, axis=1), 2)
                 waveData = front + rear + center
             elif info.channels == 6:
-                front = waveData[:, [0, 1]]/3
-                rear = waveData[:, [2, 3]]/3
-                center = waveData[:, [4]].repeat(2, axis=1)/2
-                sub = waveData[:, [5]].repeat(2, axis=1)/2
+                front = old_div(waveData[:, [0, 1]], 3)
+                rear = old_div(waveData[:, [2, 3]], 3)
+                center = old_div(waveData[:, [4]].repeat(2, axis=1), 2)
+                sub = old_div(waveData[:, [5]].repeat(2, axis=1), 2)
                 waveData = front + rear + center + sub
             if self.player.sampleSize == 16:
                 waveData = (waveData * 32767).astype('int16')
@@ -621,16 +648,16 @@ class WaveIODevice(QtCore.QIODevice):
             self.finished.emit()
             return None
 
-        nextPos = self.bytePos + maxlen / self.waveMultiplier
+        nextPos = self.bytePos + old_div(maxlen, self.waveMultiplier)
         data = self.outputWaveData[self.bytePos:nextPos]
 
         if self.infinite and nextPos >= self.waveLength:
-            nextPos = maxlen / self.waveMultiplier - len(data)
+            nextPos = old_div(maxlen, self.waveMultiplier) - len(data)
             data = np.concatenate((data, self.outputWaveData[:nextPos]))
 
         self.bytePos = nextPos
         
-        return data.tostring()
+        return data.tobytes()
 
 
 class Player(QtCore.QObject):
@@ -641,7 +668,7 @@ class Player(QtCore.QObject):
     stopped = QtCore.pyqtSignal()
     paused = QtCore.pyqtSignal()
 
-    ActiveState, SuspendedState, StoppedState, IdleState = range(4)
+    ActiveState, SuspendedState, StoppedState, IdleState = list(range(4))
 
     def __init__(self, main, audioDeviceName=None, sampleRateConversion=2):
         QtCore.QObject.__init__(self)
@@ -656,7 +683,9 @@ class Player(QtCore.QObject):
         self.audioDevice = None
         self.settings = QtCore.QSettings()
 
-        self.backend = self.settings.value('AudioBackend', 'qt' if 'linux' in sys.platform else 'py', str)
+        self.backend = self.settings.value('AudioBackend', 'qt' if 'linux' in sys.platform or not PYAUDIO else 'py', str)
+        if not PYAUDIO:
+            self.backend = 'qt'
 
         self.format = self.getDefaultFormat(self.backend)
 

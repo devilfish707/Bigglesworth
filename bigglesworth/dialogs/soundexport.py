@@ -1,4 +1,4 @@
-from string import uppercase
+from string import ascii_uppercase as uppercase
 import json
 from collections import OrderedDict
 
@@ -343,10 +343,10 @@ class SoundExportMulti(QtWidgets.QDialog):
                 cat = self.exportModel.index(row, CatColumn).data()
                 cats[cat].append(destItem)
             if self.distributeChk.isEnabled() and self.distributeChk.isChecked():
-                cats = OrderedDict((k, v) for k, v in cats.items() if v)
+                cats = OrderedDict((k, v) for k, v in list(cats.items()) if v)
                 done = False
                 if len(cats) <= 8:
-                    for cat, items in cats.items():
+                    for cat, items in list(cats.items()):
                         if len(items) > 128:
                             break
                     else:
@@ -357,16 +357,16 @@ class SoundExportMulti(QtWidgets.QDialog):
                 if not done:
                     bankDict = OrderedDict((b, []) for b in range(8))
                     undone = []
-                    for destItems in cats.values():
+                    for destItems in list(cats.values()):
                         if len(destItems) < 128:
-                            for bank, contents in bankDict.items():
+                            for bank, contents in list(bankDict.items()):
                                 if len(contents) + len(destItems) < 128:
                                     contents.extend(destItems)
                                 else:
                                     undone.extend(destItems)
                         else:
                             undone.extend(destItems)
-                    for bank, contents in bankDict.items():
+                    for bank, contents in list(bankDict.items()):
                         current = 0
                         for destItem in contents:
                             destItem.setData((bank << 7) + current, QtCore.Qt.DisplayRole)
@@ -402,7 +402,7 @@ class SoundExportMulti(QtWidgets.QDialog):
             done = False
             if len(tags) + (1 if orphans else 0) <= 8:
                 if self.distributeChk.isEnabled() and self.distributeChk.isChecked():
-                    for tag, contents in tags.items():
+                    for tag, contents in list(tags.items()):
                         if len(contents) > 128:
                             break
                     else:
@@ -415,7 +415,7 @@ class SoundExportMulti(QtWidgets.QDialog):
                         done = True
             if not done:
                 current = 0
-                for destItems in tags.values():
+                for destItems in list(tags.values()):
                     for destItem in destItems:
                         destItem.setData(current, QtCore.Qt.DisplayRole)
                         current += 1
@@ -455,11 +455,11 @@ class SoundExportMulti(QtWidgets.QDialog):
                     indexes[srcIndex].append(destItem)
             else:
                 indexes[destIndex].append(destItem)
-        if not any(len(i) > 1 for i in indexes.values()):
+        if not any(len(i) > 1 for i in list(indexes.values())):
             self.exportModel.dataChanged.connect(self.checkExport)
             return
         new = OrderedDict()
-        for index, items in indexes.items():
+        for index, items in list(indexes.items()):
             current = index
             while current in new:
                 current += 1
@@ -473,7 +473,7 @@ class SoundExportMulti(QtWidgets.QDialog):
                     current += 1
         maxIndex = max(new)
         if maxIndex <= 1023:
-            for index, destItem in new.items():
+            for index, destItem in list(new.items()):
                 destItem.setData(index, QtCore.Qt.DisplayRole)
         else:
             while maxIndex in new:
@@ -481,7 +481,7 @@ class SoundExportMulti(QtWidgets.QDialog):
             maxIndex -= len([index for index in new if index > 1023])
             while maxIndex in new:
                 maxIndex -= 1
-            for index, destItem in new.items():
+            for index, destItem in list(new.items()):
                 if index < maxIndex:
                     destItem.setData(index, QtCore.Qt.DisplayRole)
                 else:
@@ -559,7 +559,7 @@ class SoundExportMulti(QtWidgets.QDialog):
             pattern = midifile.Pattern()
             track = midifile.Track()
             pattern.append(track)
-            for index, data in self.getSelectedDataDict().items():
+            for index, data in list(self.getSelectedDataDict().items()):
                 sysex = [131, 7, IDW, IDE, 0, SNDD, (index >> 7), index & 127] + data + [CHK]
                 event = midifile.SysexEvent(tick=100, data=sysex)
                 track.append(event)
@@ -573,11 +573,11 @@ class SoundExportMulti(QtWidgets.QDialog):
     def exportSysEx(self, path):
         try:
             content = []
-            for index, data in self.getSelectedDataDict().items():
+            for index, data in list(self.getSelectedDataDict().items()):
                 sysex = [INIT, IDW, IDE, 0, SNDD, (index >> 7), index & 127] + data + [CHK, END]
                 content.extend(sysex)
             with open(path, 'wb') as outFile:
-                outFile.write(''.join(map(chr, content)))
+                outFile.write(bytes(content))
             return True
         except Exception as e:
             print(e)
@@ -670,7 +670,7 @@ class SoundExportSingle(QtWidgets.QDialog):
                 self.getIndex() + data + [CHK, END]
 
             with open(path, 'wb') as outFile:
-                outFile.write(''.join(map(chr, sysex)))
+                outFile.write(bytes(sysex))
             return True
         except Exception as e:
             print(e)

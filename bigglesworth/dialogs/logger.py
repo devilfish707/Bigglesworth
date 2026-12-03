@@ -46,7 +46,7 @@ class LogLevelDelegate(QtWidgets.QStyledItemDelegate):
 #            qp.drawRect(option.rect.adjusted(2, 2, -2, -2))
 #            s = min(option.rect.width(), option.rect.height())
             s = option.widget.iconSize().height()
-            r = QtCore.QRect(option.rect.center().x() - s * .5, option.rect.center().y() - s * .5, s, s)
+            r = QtCore.QRect(int(option.rect.center().x() - s * .5), int(option.rect.center().y() - s * .5), s, s)
             qp.drawPixmap(r, icon.pixmap(s))
 
 
@@ -70,7 +70,7 @@ class LogWindow(QtWidgets.QDialog):
         self.logView.setModel(self.proxy)
         fontHeight = self.fontMetrics().height()
         iconSize = fontHeight * 1.2
-        self.logView.setIconSize(QtCore.QSize(iconSize, iconSize))
+        self.logView.setIconSize(QtCore.QSize(int(iconSize), int(iconSize)))
         self.timeDelegate = TimeDelegate(self.logger.startTime)
         self.logView.setItemDelegateForColumn(0, self.timeDelegate)
         self.logLevelDelegate = LogLevelDelegate()

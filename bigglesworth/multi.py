@@ -3,7 +3,7 @@ from Qt import QtCore, QtGui, QtSql, QtWidgets
 
 Init, Database, Dumped, Buffer, Edited = 0, 1, 2, 4, 64
 
-MultiIndexRole, MultiNameRole, MultiDataRole, MultiMidiRole, MultiLabelDataRole = range(QtCore.Qt.UserRole + 1, QtCore.Qt.UserRole + 6)
+MultiIndexRole, MultiNameRole, MultiDataRole, MultiMidiRole, MultiLabelDataRole = list(range(QtCore.Qt.UserRole + 1, QtCore.Qt.UserRole + 6))
 
 EmptyFlags = QtCore.Qt.ItemIsSelectable | QtCore.Qt.ItemIsDropEnabled
 
@@ -211,7 +211,7 @@ class MultiObject(QtCore.QObject):
     @name.setter
     def name(self, name=''):
         self.setChanged()
-        self._nameChars = map(ord, name.ljust(16)[:16])
+        self._nameChars = list(map(ord, name.ljust(16)[:16]))
 
     @property
     def volume(self):
@@ -306,7 +306,7 @@ class MultiObject(QtCore.QObject):
         #the midi data of the multi name is overridden if set on the database
         name = data.get('name')
         if name:
-            self._nameChars = map(ord, name.ljust(16)[:16])
+            self._nameChars = list(map(ord, name.ljust(16)[:16]))
         labelData = data.get('labelData')
         if labelData:
             for part, labelDict in zip(self.parts, labelData):
@@ -352,20 +352,20 @@ class MultiSetObject(QtCore.QObject):
         self.multis = {m: None for m in range(128)}
 
     def isClean(self):
-        for multi in self.multis.values():
+        for multi in list(self.multis.values()):
             if multi is not None and multi._status & Edited:
                 return False
         return True
 
     def dirtyList(self):
         dirty = []
-        for multi in self.multis.values():
+        for multi in list(self.multis.values()):
             if multi is not None and multi._status & Edited:
                 dirty.append(multi)
         return dirty
 
     def count(self):
-        return len(tuple(multi for multi in self.multis.values() if multi is not None))
+        return len(tuple(multi for multi in list(self.multis.values()) if multi is not None))
 
     def existingIndexes(self):
         return sorted(i for i in range(128) if self.multis[i])
@@ -499,7 +499,7 @@ class MultiSetModel(QtCore.QIdentityProxyModel):
         if role == QtCore.Qt.DisplayRole:
             return '{:03}  {}'.format(index.data(MultiIndexRole) + 1, index.data(MultiNameRole))
         elif role == QtCore.Qt.ForegroundRole:
-            if not isinstance(self.mapToSource(index).data(), (str, unicode)):
+            if not isinstance(self.mapToSource(index).data(), str):
                 return QtWidgets.QApplication.palette().color(QtGui.QPalette.Disabled, QtGui.QPalette.Text)
         elif role == MultiIndexRole:
             return self.mapToSource(index).column()
@@ -542,7 +542,7 @@ class MultiSetModel(QtCore.QIdentityProxyModel):
         return QtCore.QIdentityProxyModel.index(self, 0, row, parent)
 
     def flags(self, index):
-        if not isinstance(self.mapToSource(index).data(MultiNameRole), (str, unicode)):
+        if not isinstance(self.mapToSource(index).data(MultiNameRole), str):
             return EmptyFlags
         return QtCore.QIdentityProxyModel.flags(self, index)
 
@@ -704,7 +704,7 @@ class MultiQueryModel(QtSql.QSqlQueryModel):
             return True
 
     def flags(self, index):
-        if not isinstance(QtSql.QSqlQueryModel.data(self, index), (str, unicode)):
+        if not isinstance(QtSql.QSqlQueryModel.data(self, index), str):
             return EmptyFlags
         return QtSql.QSqlQueryModel.flags(self, index) | QtCore.Qt.ItemIsEditable | QtCore.Qt.ItemIsDragEnabled | QtCore.Qt.ItemIsDropEnabled
 

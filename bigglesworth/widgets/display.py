@@ -1,6 +1,7 @@
+from bigglesworth.py3compat import old_div
 import os, sys
 from bisect import bisect_left
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets
 
@@ -13,7 +14,7 @@ except:
     QtCore.pyqtSignal = QtCore.Signal
     QtCore.pyqtProperty = QtCore.Property
     QtCore.pyqtSlot = QtCore.Slot
-    from nameedit import NameEdit
+    from .nameedit import NameEdit
     categories = ('Init', 'Arp ', 'Atmo', 'Bass', 'Drum', 'FX  ', 'Keys', 'Lead', 'Mono', 'Pad ', 'Perc', 'Poly', 'Seq ')
     def sanitize(minimum, value, maximum):
         return max(minimum, min(maximum, value))
@@ -736,7 +737,7 @@ class ProgSendWidget(VDisplayGroup):
         self.document.setTextWidth(self.width())
         fontMetrics = QtGui.QFontMetricsF(font)
         format = self.document.firstBlock().blockFormat()
-        format.setLineHeight(fontMetrics.ascent() * 100 / fontMetrics.height(), format.ProportionalHeight)
+        format.setLineHeight(old_div(fontMetrics.ascent() * 100, fontMetrics.height()), format.ProportionalHeight)
         self.cursor.setBlockFormat(format)
         diff = self.height() - self.document.size().height()
         if diff >= 2:
@@ -1365,7 +1366,7 @@ class BlofeldDisplay(QtWidgets.QGraphicsView):
 
 if __name__ == '__main__':
     import sys
-    from PyQt4.QtGui import QStyleOptionFrameV3
+    from PyQt5.QtWidgets import QStyleOptionFrame as QStyleOptionFrameV3
     QtWidgets.QStyleOptionFrameV3 = QStyleOptionFrameV3
     app = QtWidgets.QApplication(sys.argv)
     w = BlofeldDisplay()

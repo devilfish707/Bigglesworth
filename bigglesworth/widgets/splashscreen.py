@@ -64,13 +64,13 @@ class SplashScreen(QtWidgets.QSplashScreen):
         self.finished.emit()
 
     def refresh(self):
-        if self.next - self.progress:
-            self.delta = (self.next - self.progress) * .5
+        if self.__next__ - self.progress:
+            self.delta = (self.__next__ - self.progress) * .5
             self.progress += self.delta
         else:
             self.timer.stop()
         self.repaint()
-        if self.next < 1:
+        if self.__next__ < 1:
             QtWidgets.QApplication.processEvents()
 
     def start(self):
@@ -79,7 +79,7 @@ class SplashScreen(QtWidgets.QSplashScreen):
 
     def showMessage(self, message, alignment, next=None):
         if next is not None:
-            self.progress = self.next
+            self.progress = self.__next__
             self.next = next
             self.refresh()
         else:

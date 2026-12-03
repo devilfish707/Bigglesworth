@@ -253,7 +253,7 @@ class GlobalsDialog(QtWidgets.QDialog):
         self.enableWidgets(True)
 
     def setData(self, data):
-        for widget, index in self.paramDict.items():
+        for widget, index in list(self.paramDict.items()):
             widget.setValue(data[index])
         self.data = data
         self.originalData = data[:]

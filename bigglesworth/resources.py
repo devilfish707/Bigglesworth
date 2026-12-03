@@ -2,13 +2,13 @@
 
 # Resource object code
 #
-# Created by: The Resource Compiler for PyQt4 (Qt v4.8.7)
+# Created by: The Resource Compiler for PyQt4 (Qt v4.8.7), converted to Python 3 bytes literals
 #
 # WARNING! All changes made in this file will be lost!
 
-from PyQt4 import QtCore
+from PyQt5 import QtCore
 
-qt_resource_data = "\
+qt_resource_data = b"\
 \x00\x00\x57\x90\
 \x4f\
 \x54\x54\x4f\x00\x0a\x00\x80\x00\x03\x00\x20\x43\x46\x46\x20\xfc\
@@ -307831,7 +307831,7 @@ qt_resource_data = "\
 \x20\x20\x20\x2f\x3e\x20\x20\x0a\x3c\x2f\x73\x76\x67\x3e\x0a\
 "
 
-qt_resource_name = "\
+qt_resource_name = b"\
 \x00\x05\
 \x00\x6f\xa6\x53\
 \x00\x69\
@@ -309208,7 +309208,7 @@ qt_resource_name = "\
 \x00\x61\x00\x64\x00\x2e\x00\x73\x00\x76\x00\x67\
 "
 
-qt_resource_struct = "\
+qt_resource_struct = b"\
 \x00\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x01\
 \x00\x00\x00\x22\x00\x02\x00\x00\x00\x09\x00\x00\x02\x6b\
 \x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x3d\

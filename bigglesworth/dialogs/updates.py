@@ -1,5 +1,5 @@
 import sys
-import urllib2
+import urllib.request, urllib.error, urllib.parse
 import json
 import re
 
@@ -51,7 +51,7 @@ class Downloader(QtCore.QObject):
 
     def run(self):
         try:
-            response = urllib2.urlopen(self.url, None, 10)
+            response = urllib.request.urlopen(self.url, None, 10)
             self.size.emit(int(response.info().getheader('Content-Length').strip()))
             while self.keepGoing:
                 data = response.read(self.chunkSize)
@@ -93,7 +93,7 @@ class UpdateChecker(QtCore.QObject):
 
     def run(self):
         try:
-            self.result.emit(json.loads(urllib2.urlopen(self.release_url, None, self.timeout).read()))
+            self.result.emit(json.loads(urllib.request.urlopen(self.release_url, None, self.timeout).read()))
         except Exception as e:
             print('error', e)
             self.error.emit(e)
@@ -327,7 +327,7 @@ class UpdateDialog(QtWidgets.QDialog):
                 name = name[len(tag):].lstrip(' - ')
             html += '<a name={tag}></a><div class="version">{tag}<span style="font-weight: normal;"> - {name}</span></div>'.format(tag=tag, name=name)
             date = QtCore.QDateTime.fromString(release['published_at'], 'yyyy-MM-ddTHH:mm:ssZ').toString('dd/MM/yyyy')
-            html += u'<div class="release">Release date: {date}<br/>'.format(date=date)
+            html += '<div class="release">Release date: {date}<br/>'.format(date=date)
             html += 'Availability: <ul>'
 
             base = 'https://github.com/MaurizioB/Bigglesworth/archive/{}.{}'
@@ -345,13 +345,13 @@ class UpdateDialog(QtWidgets.QDialog):
                     os = 'OSX'
                     if tag == latest and sys.platform == 'darwin':
                         self.downloadUrl = asset['browser_download_url']
-                html += u'<li>{os}: <a href="{url}">Direct link</a></li>'.format(os=os, url=asset['browser_download_url'])
+                html += '<li>{os}: <a href="{url}">Direct link</a></li>'.format(os=os, url=asset['browser_download_url'])
 
             html += '</ul>'
             html += '</div>'
             md = markdown2.Markdown(extras=['cuddled-lists'])
             body = md.convert(re.sub(r'(?<=[a-zA-Z0-9\.\;])\r?\n(?<![a-zA-Z0-9])', '    \n', release['body']))
-            html += u'<div class="content">{body}</div>'.format(body=body)
+            html += '<div class="content">{body}</div>'.format(body=body)
             if i < len(contents) - 1:
                 html += '<hr/>'
             else:

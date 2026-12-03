@@ -1,9 +1,10 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 # *-* encoding: utf-8 *-*
 
+from bigglesworth.py3compat import old_div
 from random import randrange
 import os
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 from threading import Lock
 
 from Qt import QtCore, QtGui, QtWidgets
@@ -12,7 +13,7 @@ QtCore.pyqtSignal = QtCore.Signal
 from bigglesworth.widgets import GraphicsButton, CloseBtn
 
 CursorList = []
-MoveCursor, UpCursor, DownCursor, LeftCursor, RightCursor = range(5)
+MoveCursor, UpCursor, DownCursor, LeftCursor, RightCursor = list(range(5))
 
 _steps = 'Normal', 'Pause', 'Previous', 'First', 'Last', 'First+Last', 'Chord', 'Random'
 _glide = 'No glide', 'Glide'
@@ -20,7 +21,7 @@ _accents = 'Silent', '/4', '/3', '/2', '*1', '*2', '*3', '*4'
 _lengths = 'Legato', '-3', '-2', '-1', '0', '+1', '+2', '+3'
 _timings = 'Random', '-3', '-2', '-1', '0', '+1', '+2', '+3'
 
-STEP, GLIDE, ACCENT, TIMING, LENGTH = range(5)
+STEP, GLIDE, ACCENT, TIMING, LENGTH = list(range(5))
 
 def _getCssQColorStr(color):
         return 'rgba({},{},{},{:.0f}%)'.format(color.red(), color.green(), color.blue(), color.alphaF() * 100)
@@ -255,10 +256,10 @@ class ArpSpinBox(QtWidgets.QSpinBox):
 #        textRect.setLeft(-self.minWidth * .5)
 #        print(self.style().subControlRect(QtWidgets.QStyle.CC_SpinBox))
         value = self.valueList[self.value()]
-        if isinstance(value, (str, unicode)):
+        if isinstance(value, str):
 #            print(textRect, self.width())
             qp.drawItemText(textRect, 
-                QtCore.Qt.AlignHCenter|QtCore.Qt.AlignTop, self.palette(), True, unicode(value))
+                QtCore.Qt.AlignHCenter|QtCore.Qt.AlignTop, self.palette(), True, str(value))
         else:
             qp.translate(.5, .5)
             qp.setRenderHints(qp.Antialiasing)
@@ -284,7 +285,7 @@ class ArpSpinBox(QtWidgets.QSpinBox):
 class StepSpinBox(ArpSpinBox):
     valueListStr = _steps
     def __init__(self, step):
-        valueList = [u'⬤', u'◯', u'◀', u'▼', u'▲']
+        valueList = ['⬤', '◯', '◀', '▼', '▲']
 
         firstLastPath = QtGui.QPainterPath()
         firstLastPath.moveTo(4, 0)
@@ -305,7 +306,7 @@ class StepSpinBox(ArpSpinBox):
         chordPath.addEllipse(0, 7, 4, 2)
         chordPath.translate(-chordPath.boundingRect().center())
         valueList.append(chordPath)
-        valueList.append(u'?')
+        valueList.append('?')
 
         ArpSpinBox.__init__(self, step, valueList)
 
@@ -860,7 +861,7 @@ class GraphicsMsgBox(QtWidgets.QGraphicsWidget):
         qp.setBrush(self.foregroundBrush)
 #        winRect = QtCore.QRectF(-80, -40, 160, 80)
         qp.drawRect(self.dialog)
-        qp.drawText(self.dialog.adjusted(0, 0, 0, -self.dialog.height() / 2), QtCore.Qt.AlignCenter, 'Reset all steps?')
+        qp.drawText(self.dialog.adjusted(0, 0, 0, old_div(-self.dialog.height(), 2)), QtCore.Qt.AlignCenter, 'Reset all steps?')
         if self.okBtnHover:
             qp.setPen(QtGui.QColor(QtCore.Qt.black))
             qp.setBrush(QtGui.QColor(QtCore.Qt.white))
@@ -963,7 +964,7 @@ class ArpScene(QtWidgets.QGraphicsScene):
             item.setLength(length)
 
     def copyStepItem(self, stepItem):
-        values = stepItem.values()
+        values = list(stepItem.values())
         for item in self.selectedItems():
             if item == stepItem:
                 continue

@@ -1,23 +1,24 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
+from bigglesworth.py3compat import old_div
 from collections import OrderedDict
 
 #import os
-#os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+#os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets, QtPrintSupport
 #QtCore.pyqtSignal = QtCore.Signal
 from bigglesworth.parameters import Parameters, ctrl2sysex
 
-sysex2ctrl = {v:k for k, v in ctrl2sysex.items()}
+sysex2ctrl = {v:k for k, v in list(ctrl2sysex.items())}
 PrinterRole = QtCore.Qt.UserRole + 1
 PrinterInfoRole = PrinterRole + 1
 
 class ExportDialog(QtWidgets.QDialog):
-    Print, Image, TextFile = range(3)
+    Print, Image, TextFile = list(range(3))
     paperSizes = OrderedDict(
-        sorted((size, label) for label, size in QtPrintSupport.QPrinter.__dict__.items() 
-            if isinstance(size, QtPrintSupport.QPrinter.PageSize)))
+        sorted((getattr(QtPrintSupport.QPrinter, label), label) for label in dir(QtPrintSupport.QPrinter) 
+            if isinstance(getattr(QtPrintSupport.QPrinter, label), QtPrintSupport.QPrinter.PageSize)))
 
     def __init__(self, parent):
         QtWidgets.QDialog.__init__(self, parent)
@@ -82,7 +83,7 @@ class ExportDialog(QtWidgets.QDialog):
         self.paperCombo.clear()
         #TODO: maybe just disable not accepted sizes, instead of rebuilding?
         if self.currentPrinter == self.pdfPrinter:
-            paperSizes = self.paperSizes.items()
+            paperSizes = list(self.paperSizes.items())
         else:
             printerInfo = self.printerCombo.itemData(index, PrinterInfoRole)
             paperSizes = self.getPaperSizes(printerInfo.supportedPaperSizes())
@@ -122,7 +123,7 @@ class FilterEdit(QtWidgets.QLineEdit):
             self.textRect = self.style().subElementRect(QtWidgets.QStyle.SE_LineEditContents, option, self)
             self.iconPixmap = self.icon.pixmap(self.textRect.height() - 2)
             margins = list(self.getTextMargins())
-            if self.iconPixmap.width() > self.textRect.width() / 2:
+            if self.iconPixmap.width() > old_div(self.textRect.width(), 2):
                 margins[2] = self.rightMargin
             else:
                 margins[2] = self.rightMargin + self.iconPixmap.width() + 2
@@ -158,7 +159,7 @@ class FilterEdit(QtWidgets.QLineEdit):
     def paintEvent(self, event):
         QtWidgets.QLineEdit.paintEvent(self, event)
         if self.text():
-            if self.iconPixmap.width() > self.textRect.width() / 2:
+            if self.iconPixmap.width() > old_div(self.textRect.width(), 2):
                 return
             left = self.textRect.right() - self.iconPixmap.width() - 2
             rect = self.iconPixmap.rect()
@@ -223,7 +224,7 @@ class FilterHeader(QtWidgets.QHeaderView):
         top = QtWidgets.QHeaderView.sizeHint(self).height()
         height = self.filters[0].sizeHint().height()
         for index, filter in enumerate(self.filters):
-            filter.move(self.sectionPosition(index) - self.offset(), top + self.padding / 2)
+            filter.move(self.sectionPosition(index) - self.offset(), top + old_div(self.padding, 2))
             filter.resize(self.sectionSize(index), height)
 
     def sizeHint(self):
@@ -384,8 +385,8 @@ class MidiChartDialog(QtWidgets.QDialog):
                 maxItem.setData(QtCore.Qt.AlignCenter, QtCore.Qt.TextAlignmentRole)
                 stepItem = QtGui.QStandardItem(str(param.range.step))
                 stepItem.setData(QtCore.Qt.AlignCenter, QtCore.Qt.TextAlignmentRole)
-                rangeItem = QtGui.QStandardItem(u'{} .. {}'.format(param.values[0], param.values[-1]))
-                rangeItem.setToolTip(u'<body>{}</body>'.format(u', '.join(param.values)))
+                rangeItem = QtGui.QStandardItem('{} .. {}'.format(param.values[0], param.values[-1]))
+                rangeItem.setToolTip('<body>{}</body>'.format(', '.join(param.values)))
                 self.model.appendRow([ctrlItem, hexItem, fullNameItem, familyItem, shortNameItem, rangeItem, minItem, maxItem, stepItem])
 
         self.table.setStatusTip('Right click on headers to show or hide rows and columns; headers can be dragged to change ordering')
@@ -546,12 +547,12 @@ class MidiChartDialog(QtWidgets.QDialog):
             widths = iter(sizes)
             line = 0
             if showSysEx:
-                width = widths.next()
+                width = next(widths)
                 qp.drawText(0, 0, width, baseHeight, QtCore.Qt.AlignCenter, 'SysEx')
                 qp.translate(width, 0)
                 line += width
             for column in columns:
-                width = widths.next()
+                width = next(widths)
                 qp.drawText(0, 0, width, baseHeight, QtCore.Qt.AlignCenter, self.columns[column])
                 qp.translate(width, 0)
                 line += width
@@ -564,7 +565,7 @@ class MidiChartDialog(QtWidgets.QDialog):
         baseMetrics = QtGui.QFontMetricsF(baseFont, printer)
         baseHeight = baseMetrics.height()
         descent = baseMetrics.descent() * .25
-        pointRatio = baseHeight / baseFont.pointSizeF()
+        pointRatio = old_div(baseHeight, baseFont.pointSizeF())
 
         leftAlign = QtCore.Qt.AlignLeft|QtCore.Qt.AlignVCenter
         centerAlign = QtCore.Qt.AlignCenter
@@ -622,12 +623,12 @@ class MidiChartDialog(QtWidgets.QDialog):
             line = 0
             qp.save()
             if showSysEx:
-                width = widths.next()
+                width = next(widths)
                 qp.drawText(0, 0, width, baseHeight, QtCore.Qt.AlignCenter, sysEx[row])
                 qp.translate(width, 0)
                 line += width
             for c, column in enumerate(columns):
-                width = widths.next()
+                width = next(widths)
                 text = data[c][row]
                 qp.drawText(0, 0, width, baseHeight, alignments[column], text)
                 qp.translate(width, 0)
@@ -720,12 +721,12 @@ class MidiChartDialog(QtWidgets.QDialog):
                 data[c].append(text)
                 sizes[c] = max(sizes[c], len(text))
             sysEx.append(self.proxy.headerData(row, QtCore.Qt.Vertical, QtCore.Qt.DisplayRole))
-        text = u''
+        text = ''
         showSysEx = self.table.verticalHeader().isVisible()
         for row in range(len(data[0])):
             if showSysEx:
                 if row > 2:
-                    text += u'{}'.format(sysEx[row - 3]).ljust(8, ' ')
+                    text += '{}'.format(sysEx[row - 3]).ljust(8, ' ')
                 elif row == 2:
                     text += '        '
                 elif row == 1:
@@ -735,7 +736,7 @@ class MidiChartDialog(QtWidgets.QDialog):
             for column in range(len(columns)):
                 size = sizes[column] + 3
                 text += data[column][row].ljust(size, ' ') 
-            text += u'\n'
+            text += '\n'
         try:
             with open(path, 'wb') as txtFile:
                 txtFile.write(text.encode('utf-8'))

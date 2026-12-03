@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 from Qt import QtCore, QtGui, QtWidgets
 
 from bigglesworth.utils import getValidQColor
@@ -34,7 +35,7 @@ class FilterNameEdit(QtWidgets.QLineEdit):
     def resizeEvent(self, event):
         if self.height() != self.baseHeight:
             self.setup(self.height())
-        self.clearRect.moveTop((self.height() - self.pm.height()) / 2)
+        self.clearRect.moveTop(old_div((self.height() - self.pm.height()), 2))
         self.clearRect.moveRight(self.width() - self.clearRect.top())
 
     def mousePressEvent(self, event):

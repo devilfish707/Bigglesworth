@@ -1,3 +1,4 @@
+from bigglesworth.py3compat import old_div
 import sys
 from unidecode import unidecode
 from Qt import QtCore, QtGui, QtWidgets, QtSql
@@ -63,8 +64,8 @@ class NameDelegate(QtWidgets.QStyledItemDelegate):
             vCenter = decoRect.center().y()
             if not currentIcon.isNull():
                 pixmap = currentIcon.pixmap(left, height)
-                qp.drawPixmap(QtCore.QRect(decoRect.left(), vCenter - height / 2, left, height), pixmap, pixmap.rect())
-            iconRect = QtCore.QRect(decoRect.left() + left + 2, option.rect.center().y() - iconSize / 2, iconSize, iconSize)
+                qp.drawPixmap(QtCore.QRect(decoRect.left(), vCenter - old_div(height, 2), left, height), pixmap, pixmap.rect())
+            iconRect = QtCore.QRect(decoRect.left() + left + 2, option.rect.center().y() - old_div(iconSize, 2), iconSize, iconSize)
             pixmap = extraIcon.pixmap(iconSize).scaledToWidth(iconSize, QtCore.Qt.SmoothTransformation)
             qp.drawPixmap(iconRect, pixmap, pixmap.rect())
 
@@ -86,7 +87,7 @@ class NameDelegate(QtWidgets.QStyledItemDelegate):
     def setModelData(self, widget, model, index):
         name = widget.text().strip()
         res = model.match(model.index(0, 1), QtCore.Qt.DisplayRole, name, hits=-1, flags=QtCore.Qt.MatchFixedString)
-        res = list(filter(lambda idx: idx.row() != index.row() and idx.flags() & QtCore.Qt.ItemIsEnabled, res))
+        res = list([idx for idx in res if idx.row() != index.row() and idx.flags() & QtCore.Qt.ItemIsEnabled])
         if len(res) >= 1:
             name = self.parent().getUnique(name)
         model.setData(index, name)
@@ -113,7 +114,7 @@ class DeleteDelegate(QtWidgets.QStyledItemDelegate):
         if not (index.flags() & QtCore.Qt.ItemIsEnabled and index.data(QtCore.Qt.DisplayRole)):
             return
         iconSize = option.decorationSize.width()
-        iconRect = QtCore.QRect((option.rect.width() - iconSize) / 2, (option.rect.height() - iconSize) / 2, iconSize, iconSize)
+        iconRect = QtCore.QRect(old_div((option.rect.width() - iconSize), 2), old_div((option.rect.height() - iconSize), 2), iconSize, iconSize)
         qp.save()
         qp.translate(option.rect.x(), option.rect.y())
         qp.drawPixmap(iconRect, self.delIcon.pixmap(iconSize, iconSize))
@@ -387,7 +388,7 @@ class ManageCollectionsDialog(QtWidgets.QDialog):
         self.applyBtn.setEnabled(False)
 
         if (new or copy) and not (delete or rename):
-            for c, src in copy.items():
+            for c, src in list(copy.items()):
                 self.database.createCollection(c, src)
             for c in new:
                 self.database.createCollection(c)

@@ -1,6 +1,7 @@
+from bigglesworth.py3compat import old_div
 import os
 
-os.environ['QT_PREFERRED_BINDING'] = 'PyQt4'
+os.environ.setdefault('QT_PREFERRED_BINDING', 'PyQt5')
 
 from Qt import QtCore, QtGui, QtWidgets
 
@@ -89,7 +90,7 @@ class NoteItem(QtWidgets.QGraphicsRectItem):
 
     def hoverMoveEvent(self, event):
         rect = self.rect()
-        diff = sanitize(2, rect.width() / 6, self.scene().noteHeight)
+        diff = sanitize(2, old_div(rect.width(), 6), self.scene().noteHeight)
         x = event.pos().x()
         if x < diff:
             self.setCursor(QtCore.Qt.SizeHorCursor)
@@ -246,7 +247,7 @@ class NoteRegionScene(QtWidgets.QGraphicsScene):
                     pass
 
     def noteItems(self):
-        for item in self.items():
+        for item in list(self.items()):
             if isinstance(item, NoteItem):
                 yield item
 
@@ -287,8 +288,8 @@ class NoteRegionScene(QtWidgets.QGraphicsScene):
                 sourceTime = self.mousePos.x() // snapRatio
                 deltaTime = (targetTime - sourceTime) * self.beatSnap
             else:
-                targetTime = scenePos.x() / self.beatSize
-                sourceTime = self.mousePos.x() / self.beatSize
+                targetTime = old_div(scenePos.x(), self.beatSize)
+                sourceTime = old_div(self.mousePos.x(), self.beatSize)
                 deltaTime = targetTime - sourceTime
             if minTime + deltaTime < 0 or maxTime + deltaTime > self.pattern.length:
                 deltaTime = None
@@ -314,7 +315,7 @@ class NoteRegionScene(QtWidgets.QGraphicsScene):
                     rectItem.setZValue(50)
                     self.movingItems[item] = rectItem
             if deltaNote is not None and deltaTime is not None:
-                for noteItem, rectItem in self.movingItems.items():
+                for noteItem, rectItem in list(self.movingItems.items()):
                     rectItem.setPos(noteItem.x() + deltaTime * self.beatSize, 
                         noteItem.y() - deltaNote * self.noteHeight)
             self._deltaNote = deltaNote if deltaNote is not None else 0
@@ -333,7 +334,7 @@ class NoteRegionScene(QtWidgets.QGraphicsScene):
             diff, rest = divmod(deltaX, snapRatio)
             diff *= self.beatSnap
         except:
-            diff, rest = deltaX / self.beatSize, 0
+            diff, rest = old_div(deltaX, self.beatSize), 0
         if self.currentItem.resizeMode < 0:
             if diff < 0:
                 if rest > snapRatio * .5:
@@ -368,7 +369,7 @@ class NoteRegionScene(QtWidgets.QGraphicsScene):
         try:
             time = pos.x() // (self.beatSnap * self.beatSize) * self.beatSnap
         except:
-            time = pos.x() / self.beatSize
+            time = old_div(pos.x(), self.beatSize)
         time = min(time, self.pattern.length - self.beatSnap)
         note = sanitize(0, 127 - int(pos.y() // self.noteHeight), 127)
         noteOnEvent, noteOffEvent = self.pattern.noteRegion.addNote(
@@ -503,9 +504,9 @@ class NoteRegionScene(QtWidgets.QGraphicsScene):
                     mouseNote = 127 - int(event.scenePos().y() // self.noteHeight)
                     deltaNote = mouseNote - self.newNotes[1].note()
                     if deltaNote:
-                        self.pattern.noteRegion.moveNotesBy([item.noteOnEvent for item in self.newNotes.values()], deltaNote=deltaNote)
+                        self.pattern.noteRegion.moveNotesBy([item.noteOnEvent for item in list(self.newNotes.values())], deltaNote=deltaNote)
                         self.mousePos.setY(event.scenePos().y())
-                        for noteItem in self.newNotes.values():
+                        for noteItem in list(self.newNotes.values()):
                             self.playNote[int].emit(noteItem.note())
         self.noteHighlight.emit(sanitize(0, 127 - int(event.scenePos().y() // self.noteHeight), 127))
         QtWidgets.QGraphicsScene.mouseMoveEvent(self, event)
@@ -529,7 +530,7 @@ class NoteRegionScene(QtWidgets.QGraphicsScene):
                     noteItem.setSelected(True)
                     noteItem.setZValue(10)
                 self.edited = True
-            for noteItem in self.movingItems.keys():
+            for noteItem in list(self.movingItems.keys()):
                 rectItem = self.movingItems.pop(noteItem)
                 self.removeItem(rectItem)
         self.mousePos = self.currentItem = self.moveModifiers = None
@@ -626,7 +627,7 @@ class NoteRegionScene(QtWidgets.QGraphicsScene):
             if noteItem:
                 self.newNotes[interval] = noteItem
                 noteItem.setSelected(True)
-                for item in self.newNotes.values():
+                for item in list(self.newNotes.values()):
                     if item != noteItem:
                         self.playNote[int].emit(item.note())
         else:
@@ -639,7 +640,7 @@ class NoteRegionScene(QtWidgets.QGraphicsScene):
                 self.pattern.noteRegion.deleteNote(noteItem.noteOnEvent)
                 self.removeItem(noteItem)
                 self.newNotes.pop(interval)
-            for noteItem in self.newNotes.values():
+            for noteItem in list(self.newNotes.values()):
                 self.playNote[int].emit(noteItem.note())
 
     def keyPressEvent(self, event):
@@ -725,7 +726,7 @@ class PatternRectItem(QtWidgets.QGraphicsRectItem):
 
     def hoverMoveEvent(self, event):
         rect = self.rect()
-        diff = sanitize(2, rect.width() / 6, BeatHUnit * self.pattern.length)
+        diff = sanitize(2, old_div(rect.width(), 6), BeatHUnit * self.pattern.length)
         x = event.pos().x()
         if x < diff:
             self.setCursor(QtCore.Qt.SizeHorCursor)
@@ -824,7 +825,7 @@ class NotePatternItem(PatternRectItem):
         y = self.y()
         QtWidgets.QGraphicsRectItem.mouseMoveEvent(self, event)
         size = self.pattern.length * BeatHUnit
-        if self.x() % size > size / 2:
+        if self.x() % size > old_div(size, 2):
             if self.x() > x:
                 x += size
         elif x and self.x() < x:
@@ -966,7 +967,7 @@ class TrackContainer(QtWidgets.QGraphicsWidget):
 
     def resizeTracks(self):
         print('resizing')
-        for track, patterns in self.patterns.items():
+        for track, patterns in list(self.patterns.items()):
             trackWidget = self.trackContainerWidget.trackWidgets[track]
             y = trackWidget.geometry().y()
             height = trackWidget.geometry().height() - trackWidget.margin
@@ -1049,7 +1050,7 @@ class SequencerScene(QtWidgets.QGraphicsScene):
             diffX = (pos.x() - self.currentItem.x()) // snapRatio
             diffX *= self.beatSnap
         except:
-            diffX = (pos.x() - self.currentItem.x()) / BeatHUnit
+            diffX = old_div((pos.x() - self.currentItem.x()), BeatHUnit)
 #        diffX, rest = divmod(pos.x() - self.currentItem.x(), snapRatio)
 #        diffX *= self.beatSnap
 
@@ -1094,7 +1095,7 @@ class SequencerScene(QtWidgets.QGraphicsScene):
         elif diffY > 0:
             diffY = min(diffY, trackCount - maxTrack - 1)
 
-        for patternItem, rectItem in self.resizeItems.items():
+        for patternItem, rectItem in list(self.resizeItems.items()):
             rectItem.setX(patternItem.x() + diffX * BeatHUnit)
             newTrackIndex = patternItem.pattern.track.index() + diffY
             _, top, bottom = trackSizes[newTrackIndex]
@@ -1112,7 +1113,7 @@ class SequencerScene(QtWidgets.QGraphicsScene):
             diff, rest = divmod(x - self.currentItem.x(), snapRatio)
             diff *= self.beatSnap
         except:
-            diff, rest = (x - self.currentItem.x()) / BeatHUnit, 0
+            diff, rest = old_div((x - self.currentItem.x()), BeatHUnit), 0
 
         if not self.resizeItems:
             for item in self.selectedItems():
@@ -1128,7 +1129,7 @@ class SequencerScene(QtWidgets.QGraphicsScene):
                     diff = -item.pattern.time
                 elif item.pattern.length - diff <= 0:
                     diff = item.pattern.length - self.beatSnap
-            for patternItem, rectItem in self.resizeItems.items():
+            for patternItem, rectItem in list(self.resizeItems.items()):
                 rect = rectItem.rect()
                 rect.setLeft(patternItem.rect().left() + diff * BeatHUnit)
                 rectItem.setRect(rect)
@@ -1136,7 +1137,7 @@ class SequencerScene(QtWidgets.QGraphicsScene):
             if rest > snapRatio * .5:
                 diff += self.beatSnap
             diff = max(self.beatSnap, diff)
-            for rectItem in self.resizeItems.values():
+            for rectItem in list(self.resizeItems.values()):
                 rect = rectItem.rect()
                 rect.setWidth(diff * BeatHUnit)
                 rectItem.setRect(rect)
@@ -1225,7 +1226,7 @@ class SequencerScene(QtWidgets.QGraphicsScene):
                             patternItem.pattern.length = diff
                     QtCore.QTimer.singleShot(0, self.structure.changed)
         self.mousePos = self.currentItem = None
-        for patternItem in self.resizeItems.keys():
+        for patternItem in list(self.resizeItems.keys()):
             rectItem = self.resizeItems.pop(patternItem)
             self.removeItem(rectItem)
         QtWidgets.QGraphicsScene.mouseReleaseEvent(self, event)
