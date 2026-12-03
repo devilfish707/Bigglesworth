@@ -2,14 +2,17 @@
 # *-* encoding: utf-8 *-*
 
 
-from bigglesworth.py3compat import old_div
+#the original module used "from __future__ import division": divisions are always true divisions
+#(the automatic conversion wrapped them in the integer-preserving old_div, which is wrong here)
+def old_div(a, b):
+    return a / b
 import sys
 from Qt import QtCore, QtGui, QtWidgets
 from metawidget import ColorValueWidget, makeQtChildProperty, _getCssQColorStr
 from colorvaluewidgethelpers import ValueEditor
 
 def avg(v0, v1):
-    return old_div((v0 + v1), 2)
+    return (v0 + v1) // 2
 
 
 class ValueWidget(QtWidgets.QWidget):
@@ -330,12 +333,12 @@ class _Slider(QtWidgets.QSlider):
             maxWidth = self.rect().width() - handleSize
             upsideDown = False
             x = self.style().sliderPositionFromValue(self.minimum(), self.maximum(), self.sliderPosition(), maxWidth, upsideDown)
-            y = old_div((self.height() - self.handle.height()), 2) - 1
+            y = (self.height() - self.handle.height()) // 2 - 1
         else:
             handleSize = self.handle.height()
             maxWidth = self.rect().height() - handleSize
             upsideDown = True
-            x = old_div((self.width() - self.handle.width()), 2) - 1
+            x = (self.width() - self.handle.width()) // 2 - 1
             y = self.style().sliderPositionFromValue(self.minimum(), self.maximum(), self.sliderPosition(), maxWidth, upsideDown)
         self.handle.move(x, y)
 

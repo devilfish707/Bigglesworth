@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 
 
-from bigglesworth.py3compat import old_div
+#the original module used "from __future__ import division": divisions are always true divisions
+#(the automatic conversion wrapped them in the integer-preserving old_div, which is wrong here)
+def old_div(a, b):
+    return a / b
 import os
 import json
 

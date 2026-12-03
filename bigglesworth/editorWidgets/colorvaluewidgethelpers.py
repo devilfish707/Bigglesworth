@@ -3,7 +3,10 @@
 
 
 
-from bigglesworth.py3compat import old_div
+#the original module used "from __future__ import division": divisions are always true divisions
+#(the automatic conversion wrapped them in the integer-preserving old_div, which is wrong here)
+def old_div(a, b):
+    return a / b
 from Qt import QtCore, __binding__
 from combo import _Combo
 
@@ -22,7 +25,7 @@ class ValueEditor(_Combo):
             currentValue = parent.value
             self.minimum = parent.minimum
         self.step = parent.step
-        self.setCurrentIndex(old_div((currentValue - self.minimum), self.step))
+        self.setCurrentIndex(int((currentValue - self.minimum) // self.step))
         self.lineEdit().returnPressed.connect(self.lookUpValue)
         self.currentIndexChanged.connect(lambda index: parent.setValue(self.minimum + index * self.step))
         self.setMouseTracking(True)

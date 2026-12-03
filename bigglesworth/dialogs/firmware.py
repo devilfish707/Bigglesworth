@@ -97,7 +97,9 @@ recoveryInfo = '''
 
 class Dumper(QtWidgets.QProgressDialog):
     def __init__(self, parent=None):
-        QtWidgets.QDialog.__init__(self, parent)
+        #QProgressDialog.__init__ (not QDialog's): the compatibility layer stops Qt5 from showing
+        #the dialog by itself a few seconds after creation (it's created when the program starts)
+        QtWidgets.QProgressDialog.__init__(self, parent)
         self.setCancelButton(None)
         self.elapsed = QtCore.QElapsedTimer()
         self.label = self.findChild(QtWidgets.QLabel)

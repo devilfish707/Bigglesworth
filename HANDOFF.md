@@ -75,6 +75,12 @@ samplerate, PyAudio). README.rst has a macOS section.
 10. **Mod matrix**: the amount dials are center-zero (colored arc from the top: blue for negative,
     orange for positive amounts) and the amount is always printed under each dial
     (`ModMixer` in `bigglesworth/widgets/modmatrix.py`).
+11. **True division**: four modules (`editorWidgets/dial.py`, `slider.py`, `pianokeyboard.py`,
+    `colorvaluewidgethelpers.py`) used `from __future__ import division`, but the conversion still
+    wrapped their divisions in the integer `old_div`; there `old_div` is now a true division
+    (this broke dial value arcs: they showed minimum for every value except the maximum).
+    When porting further, check other `old_div` uses whose operands can both be ints but
+    where a fraction is expected.
 
 `git log dev..macos-python3` lists every change with a descriptive message.
 

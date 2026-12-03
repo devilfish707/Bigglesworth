@@ -2,7 +2,10 @@
 # -*- coding: utf-8 -*-
 
 
-from bigglesworth.py3compat import old_div
+#the original module used "from __future__ import division": divisions are always true divisions
+#(the automatic conversion wrapped them in the integer-preserving old_div, which is wrong here)
+def old_div(a, b):
+    return a / b
 import math
 #from bisect import bisect_left
 
@@ -43,7 +46,7 @@ class ValueWidget(QtWidgets.QWidget):
         textWidth = max([self.fontMetrics().width(value) for value in self.parent().valueList] + [12]) + 4
         textHeight = self.fontMetrics().height() + 4
         parentRect = self.parent().rect()
-        self.setGeometry(parentRect.x() + (parentRect.width() - textWidth) // 2, old_div((parentRect.height() - textHeight), 2), textWidth, textHeight)
+        self.setGeometry(parentRect.x() + (parentRect.width() - textWidth) // 2, (parentRect.height() - textHeight) // 2, textWidth, textHeight)
         self.update()
 
     def setValue(self, value):
