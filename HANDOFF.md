@@ -67,6 +67,11 @@ samplerate, PyAudio). README.rst has a macOS section.
    folded into `__getitem__`/`__setitem__` (parameters, sequencer structure, wavetable utils),
    2to3 wrongly renaming `.next` attributes/signals on Qt objects, `e.message`, etc.
 7. **UI**: wavetable editor main tabs no longer elide their titles on macOS.
+8. **New behaviour**: sounds opened in the sound editor are also sent to the Blofeld Sound Edit
+   Buffer (not only a program change), so the hardware plays them. Toggle in the editor's MIDI out
+   menu ("Send opened sounds to the Sound Edit Buffer"), stored as `MIDI/soundSend`.
+9. **macOS menus**: section labels in native menu bar menus are never shown as widgets
+   (that opened them as windows during menu tracking and crashed Cocoa).
 
 `git log dev..macos-python3` lists every change with a descriptive message.
 

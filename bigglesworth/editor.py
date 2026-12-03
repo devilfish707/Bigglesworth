@@ -1539,6 +1539,9 @@ class EditorWindow(QtWidgets.QMainWindow):
             ctrlAction.setCheckable(True)
             ctrlAction.setChecked(True if self.main.ctrlSendState else False)
             ctrlActionAttr = 'ctrlSendState'
+            soundAction = menu.addAction('Send opened sounds to the Sound Edit Buffer')
+            soundAction.setCheckable(True)
+            soundAction.setChecked(True if self.main.soundSendState else False)
         else:
             progAction = menu.addAction('Receive Program changes')
             progAction.setCheckable(True)
@@ -1548,6 +1551,7 @@ class EditorWindow(QtWidgets.QMainWindow):
             ctrlAction.setCheckable(True)
             ctrlAction.setChecked(True if self.main.ctrlReceiveState else False)
             ctrlActionAttr = 'ctrlReceiveState'
+            soundAction = None
 
         clientListMenu = menu.addMenu('')
         connections = 0
@@ -1590,6 +1594,8 @@ class EditorWindow(QtWidgets.QMainWindow):
             setattr(self.main, progActionAttr, progAction.isChecked())
         elif res == ctrlAction:
             setattr(self.main, ctrlActionAttr, ctrlAction.isChecked())
+        elif soundAction and res == soundAction:
+            self.main.soundSendState = soundAction.isChecked()
         elif res.data():
             self.midiConnect.emit(res.data(), direction, res.isChecked())
 
@@ -2134,6 +2140,13 @@ class EditorWindow(QtWidgets.QMainWindow):
         self.currentCollection, self.currentBank, self.currentProg = self.display.setCollections(collections, uid, fromCollection)
         if self.currentBank is not None and self.currentProg is not None and self.main.connections[1] and self.main.progSendState:
             self.sendProgramChange()
+        self.sendSoundToEditBuffer()
+
+    def sendSoundToEditBuffer(self):
+        #the program change alone only selects what is stored in the Blofeld at that location,
+        #which is a different sound for any collection other than the Blofeld one
+        if self.main.connections[1] and self.main.soundSendState:
+            self.dumpToRequested.emit(None, None, False)
 
     def openOrphanSound(self, data, fromDump=True):
         if self._editStatus == self.Modified or self.setFromDump:
@@ -2155,6 +2168,8 @@ class EditorWindow(QtWidgets.QMainWindow):
                     QtWidgets.QMessageBox.Ok)
         self.currentBank = self.currentProg = self.currentUid = None
         self.setValues(data, fromDump=fromDump, resetIndex=True)
+        if not fromDump:
+            self.sendSoundToEditBuffer()
         self.activate()
 
     def openSoundForMulti(self, bank=None, prog=None):

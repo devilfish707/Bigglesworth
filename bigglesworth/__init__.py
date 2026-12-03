@@ -237,6 +237,7 @@ class Bigglesworth(QtWidgets.QApplication):
         self._progReceiveState = self.settings.value('progReceive', True, bool)
         self._ctrlReceiveState = self.settings.value('ctrlReceive', True, bool)
         self._progSendState = self.settings.value('progSend', True, bool)
+        self._soundSendState = self.settings.value('soundSend', True, bool)
         self._ctrlSendState = self.settings.value('ctrlSend', True, bool)
         try:
             self._chanReceive = self.settings.value('chanReceive', set(range(16)), set)
@@ -523,6 +524,18 @@ class Bigglesworth(QtWidgets.QApplication):
         self.settings.beginGroup('MIDI')
         if self.settings.value('RememberMidiReceive', True, bool):
             self.settings.setValue('progReceive', state)
+        self.settings.endGroup()
+
+    @property
+    def soundSendState(self):
+        #send sounds opened in the editor to the Blofeld Sound Edit Buffer, so that they can be played
+        return self._soundSendState
+
+    @soundSendState.setter
+    def soundSendState(self, state):
+        self._soundSendState = state
+        self.settings.beginGroup('MIDI')
+        self.settings.setValue('soundSend', state)
         self.settings.endGroup()
 
     @property
