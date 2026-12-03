@@ -163,7 +163,7 @@ class EnumClass(int):
         return int.__new__(cls, value)
 
     def __init__(self, value, name):
-        int.__init__(self, value)
+        #(the int value is set by __new__)
         self.__enumname__ = name
 
     def __repr__(self):
