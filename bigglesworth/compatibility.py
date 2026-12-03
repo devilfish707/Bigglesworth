@@ -119,6 +119,7 @@ def _floatTolerant(cls, name, static=False):
                 **{k:(int(v) if _isFloat(v) else v) for k, v in kwargs.items()})
     wrapper.__name__ = name
     wrapper.__doc__ = getattr(original, '__doc__', None)
+    wrapper._floatTolerant = True
     setattr(cls, name, staticmethod(wrapper) if static else wrapper)
 
 _floatTolerantMethods = (
@@ -168,6 +169,84 @@ for _cls, _methods in _floatTolerantMethods:
     for _method in _methods:
         _floatTolerant(_cls, _method)
 _floatTolerant(QtCore.QTimer, 'singleShot', static=True)
+
+#Generic pass: every other non virtual method of the Qt classes that has an int argument
+#(according to the signatures in its docstring) gets the same treatment.
+import re as _re
+_intArgRe = _re.compile(r'[(,]\s*(?:\w+\s*:\s*)?int\b')
+_skipNames = set('''
+    data setData headerData setHeaderData flags index parent sibling rowCount columnCount hasChildren
+    insertRows removeRows insertColumns removeColumns moveRows moveColumns canFetchMore fetchMore sort
+    mimeData dropMimeData canDropMimeData supportedDropActions supportedDragActions roleNames match span
+    buddy itemData setItemData mapFromSource mapToSource mapSelectionFromSource mapSelectionToSource
+    filterAcceptsRow filterAcceptsColumn lessThan createIndex
+    sizeHintForRow sizeHintForColumn heightForWidth hasHeightForWidth minimumHeightForWidth metric
+    pixelMetric styleHint standardIcon standardPixmap layoutSpacing combinedLayoutSpacing
+    itemAt takeAt count expandingDirections setGeometry geometry invalidate indexOf
+    setModelData setEditorData createEditor updateEditorGeometry editorEvent helpEvent
+    moveCursor visualRect indexAt scrollTo horizontalOffset verticalOffset isIndexHidden setSelection
+    visualRegionForSelection rowsInserted rowsAboutToBeRemoved dataChanged keyboardSearch
+    selectionCommand startDrag viewOptions sectionSizeFromContents paintSection
+    validate fixup stepBy stepEnabled textFromValue valueFromText
+    itemChange sceneEvent type shape contains collidesWithItem collidesWithPath isObscuredBy
+    focusNextPrevChild inputMethodQuery nativeEvent initPainter sharedPainter redirected setVisible
+    paint paintEngine devType highlightBlock timerEvent childEvent customEvent connectNotify
+    disconnectNotify event eventFilter readData writeData readLineData seek pos size atEnd
+    bytesAvailable bytesToWrite canReadLine waitForReadyRead waitForBytesWritten open close isSequential
+    actualSize addFile addPixmap clone read write keys
+    '''.split())
+_skipClasses = ('QStyle', 'QAbstractItemModel', 'QAbstractItemDelegate', 'QLayoutItem', 'QValidator', 
+    'QSyntaxHighlighter', 'QIconEngine', 'QPaintEngine', 'QIODevice', 'QAbstractNativeEventFilter', 
+    'QGraphicsEffect', 'QGraphicsLayoutItem', 'QAccessibleInterface', 'QAbstractTextDocumentLayout')
+
+def _makeFloatTolerantAll():
+    import PyQt5
+    from PyQt5 import QtCore as _c, QtGui as _g, QtWidgets as _w
+    modules = [_c, _g, _w]
+    for extra in ('QtPrintSupport', 'QtSql', 'QtMultimedia', 'QtSvg', 'QtHelp'):
+        try:
+            modules.append(__import__('PyQt5.' + extra, fromlist=[extra]))
+        except Exception:
+            pass
+    skipBases = tuple(getattr(m, n) for m in modules for n in _skipClasses if hasattr(m, n))
+    count = 0
+    for module in modules:
+        for clsName in dir(module):
+            cls = getattr(module, clsName, None)
+            if not isinstance(cls, type) or not clsName.startswith('Q') or issubclass(cls, skipBases):
+                continue
+            try:
+                names = dir(cls)
+            except Exception:
+                continue
+            for name in names:
+                if name.startswith('_') or name in _skipNames or name.endswith('Event') or \
+                    name not in cls.__dict__:
+                        continue
+                try:
+                    attr = getattr(cls, name)
+                    if isinstance(attr, type) or not callable(attr) or getattr(attr, '_floatTolerant', False):
+                        continue
+                    doc = getattr(attr, '__doc__', None) or ''
+                    if '[signal]' in doc or type(attr).__name__ in ('pyqtSignal', 'pyqtBoundSignal'):
+                        continue
+                    signatures = [l for l in doc.split('\n') if l.startswith(name + '(')]
+                    if not signatures or not any(_intArgRe.search(sig) for sig in signatures):
+                        continue
+                    static = not all(sig.startswith(name + '(self') for sig in signatures)
+                    if static and any(sig.startswith(name + '(self') for sig in signatures):
+                        #mixed static/instance overloads: leave alone
+                        continue
+                    _floatTolerant(cls, name, static=static)
+                    count += 1
+                except Exception:
+                    pass
+    return count
+
+try:
+    _floatTolerantCount = _makeFloatTolerantAll()
+except Exception as _e:
+    print('Float tolerance setup failed: {}'.format(_e))
 _floatTolerant(QtCore.QThread, 'msleep', static=True)
 _floatTolerant(QtCore.QThread, 'usleep', static=True)
 
