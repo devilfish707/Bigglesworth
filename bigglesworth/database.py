@@ -258,7 +258,7 @@ class BlofeldDB(QtCore.QObject):
         self.query.exec_('DROP TABLE IF EXISTS _oldreference')
 #        self.query.exec_('SELECT name FROM sqlite_master WHERE type="table"')
         tables = set(self.sql.tables())
-        defaultSet = set(('sounds', 'reference', 'ascii', 'tags', 'fake_reference', 'templates', 'wavetables', 'dumpedwt', 'multi'))
+        defaultSet = set(('sounds', 'reference', 'ascii', 'tags', 'fake_reference', 'templates', 'wavetables', 'dumpedwt', 'multi', 'songs'))
         if tables and (tables | defaultSet) ^ defaultSet:
             self.logger.append(LogCritical, 'Database table mismatch', 'Unknown tables found: {}'.format(', '.join(sorted(tables - defaultSet))))
             print('Unknown database tables: {}'.format(', '.join(sorted(tables - defaultSet))))

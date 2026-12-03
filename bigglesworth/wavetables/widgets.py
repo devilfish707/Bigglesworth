@@ -2380,6 +2380,8 @@ class WaveTabWidget(QtWidgets.QTabWidget):
 
 
 class MainTabBar(DroppableTabBar):
+    #(Qt5 sends mouse move events before any press)
+    startPos = None
     def __init__(self, *args, **kwargs):
         from bigglesworth.wavetables.audioimport import AudioImportTab
         self.reference = AudioImportTab

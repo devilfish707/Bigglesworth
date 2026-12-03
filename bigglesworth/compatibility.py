@@ -66,6 +66,14 @@ def legacyWheelEvent(pos, globalPos, delta, buttons, modifiers, orientation=QtCo
     return QtGui.QWheelEvent(QtCore.QPointF(pos), QtCore.QPointF(globalPos), QtCore.QPoint(), angle, 
         buttons, modifiers, QtCore.Qt.NoScrollPhase, False)
 
+#Qt5 QGraphicsScene.itemAt() requires the device transform (it was optional in Qt4)
+_sceneItemAt = QtWidgets.QGraphicsScene.itemAt
+def _itemAt(self, *args):
+    if len(args) == 1 or (len(args) == 2 and not isinstance(args[1], QTransform)):
+        args = args + (QTransform(), )
+    return _sceneItemAt(self, *args)
+QtWidgets.QGraphicsScene.itemAt = _itemAt
+
 #QDesktopServices.storageLocation() was replaced by QStandardPaths.writableLocation()
 _storageLocations = {
     'DesktopLocation': QStandardPaths.DesktopLocation, 

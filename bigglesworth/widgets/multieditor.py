@@ -1354,6 +1354,7 @@ class VelocityView(QtWidgets.QGraphicsView):
 
 
 class PartLabel(QtWidgets.QWidget):
+    startPos = None
     labelEditRequested = QtCore.pyqtSignal(int)
     dragRequested = QtCore.pyqtSignal()
     clicked = QtCore.pyqtSignal()
@@ -1408,7 +1409,7 @@ class PartLabel(QtWidgets.QWidget):
             self.startPos = None
 
     def mouseMoveEvent(self, event):
-        if self.startPos is not None and event.pos() - self.startPos >= QtWidgets.QApplication.startDragDistance():
+        if self.startPos is not None and (event.pos() - self.startPos).manhattanLength() >= QtWidgets.QApplication.startDragDistance():
             self.dragRequested.emit()
 
     def mouseDoubleClickEvent(self, event):
@@ -2299,7 +2300,7 @@ class MultiStrip(Frame):
             self.labelEditRequested.emit(self.part)
 
     def mouseMoveEvent(self, event):
-        if self.startPos is not None and event.pos() - self.startPos >= QtWidgets.QApplication.startDragDistance():
+        if self.startPos is not None and (event.pos() - self.startPos).manhattanLength() >= QtWidgets.QApplication.startDragDistance():
             self.dragRequested.emit()
 
     def paintEvent(self, event):
