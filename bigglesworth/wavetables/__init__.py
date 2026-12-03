@@ -1348,6 +1348,7 @@ class WaveTableWindow(QtWidgets.QMainWindow):
         self.mainTabWidget.tabCloseRequested.connect(self.tabCloseRequested)
         self.mainTabWidget.dropTabFileRequested.connect(self.addAudioImportTab)
         self.mainTabBar = self.mainTabWidget.tabBar()
+        self.mainTabBar.setElideMode(QtCore.Qt.ElideNone)
         self.mainTabBar.setTabIcon(1, QtGui.QIcon.fromTheme('wavetables'))
 
 #        self.transformEditor = TransformEditor(self)

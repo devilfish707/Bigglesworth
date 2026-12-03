@@ -2387,6 +2387,27 @@ class MainTabBar(DroppableTabBar):
         self.reference = AudioImportTab
         DroppableTabBar.__init__(self, *args, **kwargs)
 
+    def tabSizeHint(self, index):
+        #some styles (notably macOS) compute tabs too narrow for text, icon and close button,
+        #eliding the titles to unreadable "Ful...ble": ensure that the full text always fits
+        hint = QtWidgets.QTabBar.tabSizeHint(self, index)
+        fm = self.fontMetrics()
+        try:
+            textWidth = fm.horizontalAdvance(self.tabText(index))
+        except AttributeError:
+            textWidth = fm.width(self.tabText(index))
+        width = textWidth + fm.height() * 2
+        if not self.tabIcon(index).isNull():
+            width += self.iconSize().width() + fm.height() * .5
+        if self.tabsClosable():
+            width += fm.height() * 2
+        if hint.width() < width:
+            hint.setWidth(int(width))
+        return hint
+
+    def minimumTabSizeHint(self, index):
+        return self.tabSizeHint(index)
+
     def mousePressEvent(self, event):
         self.index = self.tabAt(event.pos())
         self.importTab = self.parent().widget(self.index)
