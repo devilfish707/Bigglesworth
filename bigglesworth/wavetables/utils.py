@@ -361,6 +361,10 @@ class Envelope(object):
         self.nodes[start:end] = values
 
     def __setitem__(self, pos, value):
+        #(Python 3 has no __setslice__: slices are passed to __setitem__)
+        if isinstance(pos, slice):
+            self.nodes[pos] = value
+            return
         self.nodes.append((pos, value))
         self.sort()
 

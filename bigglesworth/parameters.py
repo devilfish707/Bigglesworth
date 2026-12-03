@@ -133,6 +133,9 @@ class _ParameterData(object):
             self._parameterDict[p.attr] = p
 
     def __getitem__(self, item):
+        #(Python 3 has no __getslice__: slices are passed to __getitem__)
+        if isinstance(item, slice):
+            return self._parameterData[item]
         if isinstance(item, int):
             return self._parameterData[item]
         return self._parameterDict[item]
@@ -787,6 +790,9 @@ class Parameters(QtCore.QObject):
         self._subscriptions = {}
 
     def __getitem__(self, item):
+        #(Python 3 has no __getslice__: slices are passed to __getitem__)
+        if isinstance(item, slice):
+            return list(self)[item]
         if isinstance(item, int):
             return getattr(self, self.ids[item])
         return getattr(self, item)

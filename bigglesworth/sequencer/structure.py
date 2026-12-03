@@ -235,6 +235,9 @@ class RegionInfo(object):
                 yield getattr(self, key)
 
     def __getitem__(self, index):
+        #(Python 3 has no __getslice__: slices are passed to __getitem__)
+        if isinstance(index, slice):
+            return self.__getslice__(index.start or 0, index.stop if index.stop is not None else float('inf'))
         for i, item in enumerate(self):
             try:
                 if index == i:
