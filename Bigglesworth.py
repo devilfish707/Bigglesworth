@@ -65,6 +65,16 @@ def _excepthook(excType, excValue, excTraceback):
     sys.stderr.flush()
 sys.excepthook = _excepthook
 
+#Debugging aid for freezes: pressing Ctrl+\ in the terminal prints where the program is stuck
+#(the program keeps running); hard crashes also print a traceback.
+try:
+    import faulthandler, signal
+    faulthandler.enable()
+    if hasattr(signal, 'SIGQUIT'):
+        faulthandler.register(signal.SIGQUIT, all_threads=True, chain=False)
+except Exception:
+    pass
+
 import bigglesworth
 
 if __name__ == '__main__':
