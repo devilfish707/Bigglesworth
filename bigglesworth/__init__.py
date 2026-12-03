@@ -361,6 +361,10 @@ class Bigglesworth(QtWidgets.QApplication):
         autoConnectInput = set(self.settings.value('autoConnectInput', [], 'QStringList'))
         autoConnectOutput = set(self.settings.value('autoConnectOutput', [], 'QStringList'))
         self.settings.endGroup()
+        for client, port_dict in list(self.graph.port_id_dict.items()):
+            for port in list(port_dict.values()):
+                print('MIDI port found: "{}" ({})'.format(port.client.name, 
+                    'input' if port.is_input else 'output'))
         if blofeldDetect or autoConnect:
             if blofeldDetect or autoConnectInput or autoConnectOutput:
                 for client, port_dict in list(self.graph.port_id_dict.items()):
@@ -376,7 +380,8 @@ class Bigglesworth(QtWidgets.QApplication):
                                     continue
                             elif port.client.name.startswith('Waldorf Blofeld ') or \
                                 port.client.name.startswith('Blofeld:Blofeld MIDI ') or \
-                                (port.client.name.startswith('Blofeld - Blofeld MIDI') and port.name.split()[-1].isdigit()):
+                                (port.client.name.startswith('Blofeld - Blofeld MIDI') and port.name.split()[-1].isdigit()) or \
+                                (sys.platform == 'darwin' and 'blofeld' in port.client.name.lower()):
                                     if port.is_input:
                                         self.output.connect(port)
                                     else:

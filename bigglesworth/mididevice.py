@@ -339,7 +339,9 @@ class MidiDevice(QtCore.QObject):
             self.seq.port_destroyed.connect(self.graph.port_destroyed)
             self.seq.conn_created.connect(self.graph.conn_created)
             self.seq.conn_destroyed.connect(self.graph.conn_destroyed)
-            self.seq.midi_event.connect(self.create_midi_event)
+            #direct connection: the MIDI thread never runs an event loop (see runRtMidi), so a
+            #queued call to create_midi_event would never be executed
+            self.seq.midi_event.connect(self.create_midi_event, QtCore.Qt.DirectConnection)
             self.input = self.graph.port_id_dict[0][0]
             self.output = self.graph.port_id_dict[1][0]
             self.run = self.runRtMidi
