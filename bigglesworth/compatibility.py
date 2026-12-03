@@ -243,6 +243,46 @@ def _makeFloatTolerantAll():
                     pass
     return count
 
+#Constructors: the classes are replaced (in the Qt.py modules used by the program) by subclasses
+#that retry with truncated values; isinstance() and issubclass() still work with instances
+#created by Qt itself.
+def _floatTolerantClass(module, name):
+    base = getattr(module, name)
+    baseMeta = type(base)
+
+    class Meta(baseMeta):
+        def __instancecheck__(cls, obj):
+            if cls is patched:
+                return isinstance(obj, base)
+            return baseMeta.__instancecheck__(cls, obj)
+
+        def __subclasscheck__(cls, sub):
+            if cls is patched:
+                return issubclass(sub, base)
+            return baseMeta.__subclasscheck__(cls, sub)
+
+    def __init__(self, *args, **kwargs):
+        try:
+            base.__init__(self, *args, **kwargs)
+        except TypeError:
+            if not any(map(_isFloat, args)) and not any(map(_isFloat, kwargs.values())):
+                raise
+            base.__init__(self, *[int(a) if _isFloat(a) else a for a in args], 
+                **{k:(int(v) if _isFloat(v) else v) for k, v in kwargs.items()})
+
+    patched = Meta(name, (base, ), {'__init__': __init__, '__module__': base.__module__, 
+        '__qualname__': name, '__doc__': base.__doc__})
+    setattr(module, name, patched)
+
+for _module, _names in ((QtCore, ('QPoint', 'QRect', 'QSize', 'QLine', 'QMargins')), 
+    (QtGui, ('QColor', 'QPixmap', 'QImage', 'QFont', 'QRegion', 'QPolygon')), 
+    (QtWidgets, ('QSpacerItem', ))):
+        for _name in _names:
+            try:
+                _floatTolerantClass(_module, _name)
+            except Exception as _e:
+                print('Float tolerant {} not available: {}'.format(_name, _e))
+
 try:
     _floatTolerantCount = _makeFloatTolerantAll()
 except Exception as _e:
