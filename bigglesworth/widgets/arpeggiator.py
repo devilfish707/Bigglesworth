@@ -389,7 +389,7 @@ class StepLineItem(QtWidgets.QGraphicsProxyWidget):
         self.lineWidget.setStyleSheet('''
             QWidget {{
                 margin-left: .5px;
-                border-left: {dot}px dotted rgba(30, 50, 40);
+                border-left: {dot}px dotted rgb(30, 50, 40);
                 background: transparent;
                 {margin}
             }}

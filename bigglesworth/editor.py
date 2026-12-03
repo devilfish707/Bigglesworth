@@ -905,7 +905,7 @@ class EditorWindow(QtWidgets.QMainWindow):
                         widget.valueChanged.connect(self.updateParameter)
                         widget.defaultValue = child.default
                     except Exception as e:
-                        if not e.message.startswith('\'EditorWindow\' object has no attribute'):
+                        if not str(e).startswith('\'EditorWindow\' object has no attribute'):
                             print('c', e)
             else:
                 try:
@@ -917,7 +917,7 @@ class EditorWindow(QtWidgets.QMainWindow):
                     widget.valueChanged.connect(self.updateParameter)
                     widget.defaultValue = param.default
                 except Exception as e:
-                    if not e.message.startswith('\'EditorWindow\' object has no attribute'):
+                    if not str(e).startswith('\'EditorWindow\' object has no attribute'):
                             print(e, param.attr)
 
         self.nameEdit.editingFinished.connect(self.createNameUndo)
