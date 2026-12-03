@@ -2753,8 +2753,8 @@ class MultiEditor(QtWidgets.QWidget):
         self.slotSpin.customContextMenuRequested.connect(self.showMultiListMenu)
         self.display.nameChanged.connect(self.setMultiName)
 
-        self.velocityBtn.clicked.connect(self.showVelocities)
-        self.keyBtn.clicked.connect(self.showKeys)
+        self.velocityBtn.clicked.connect(lambda: self.showVelocities())
+        self.keyBtn.clicked.connect(lambda: self.showKeys())
         self.mainBtn.clicked.connect(self.showMixer)
         self.channelPage.dropRequested.connect(self.dropRequested)
 

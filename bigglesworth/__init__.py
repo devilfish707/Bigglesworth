@@ -462,7 +462,7 @@ class Bigglesworth(QtWidgets.QApplication):
 
         self.globalsDialog = GlobalsDialog(self.mainWindow)
         self.globalsDialog.midiEvent.connect(self.sendMidiEvent)
-        self.globalsDialog.helpRequested.connect(self.showHelp)
+        self.globalsDialog.helpRequested.connect(lambda: self.showHelp())
 
         self.firmwareDialog = FirmwareDialog(self.mainWindow)
         self.firmwareDialog.midiEvent.connect(self.sendMidiEvent)
@@ -1277,7 +1277,7 @@ class Bigglesworth(QtWidgets.QApplication):
     def getAboutMenu(self, parent, parentMenu=None):
         menu = QtWidgets.QMenu('&?', parentMenu if parentMenu else parent)
         helpAction = menu.addAction(QtGui.QIcon.fromTheme('help-contents'), 'Bigglesworth Manual')
-        helpAction.triggered.connect(self.showHelp)
+        helpAction.triggered.connect(lambda: self.showHelp())
         loggerAction = menu.addAction(QtGui.QIcon.fromTheme('text-x-log'), 'Show log')
         loggerAction.triggered.connect(self.loggerWindow.show)
         midiChartAction = menu.addAction(QtGui.QIcon.fromTheme('midi'), 'MIDI implementation chart...')

@@ -32,7 +32,11 @@ class CategoryDelegate(QtWidgets.QStyledItemDelegate):
         editor.setGeometry(option.rect)
 
     def displayText(self, value, locale):
-        return categories[value]
+        #Qt5/PyQt5 can provide the value as a string (or nothing for empty slots)
+        try:
+            return categories[int(value)]
+        except (TypeError, ValueError, IndexError):
+            return ''
 
     def editorEvent(self, event, model, option, index):
         if index.flags() & QtCore.Qt.ItemIsEditable and \

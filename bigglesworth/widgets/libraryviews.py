@@ -1082,6 +1082,9 @@ class CollectionTableView(BaseLibraryView):
         self.preferredInfoBoxWidth = self.fontMetrics().width(self.emptyInfoBox.toPlainText().splitlines()[0]) * 2.5
 
     def currentChanged(self, current, previous):
+        #Qt5 can call this while the view is being set up, before a collection is assigned
+        if not hasattr(self, 'collection'):
+            return
         self.main.progChangeRequest(self.model().mapToRootSource(current).row(), self.collection)
 
     @property
