@@ -56,6 +56,15 @@ if parser.rtmidi:
         print('Requested RtMidi on command line. RtMidi on Linux is not recommended!')
 else:
     os.environ['MIDI_BACKEND'] = 'ALSA'
+import traceback
+
+def _excepthook(excType, excValue, excTraceback):
+    #PyQt5 aborts the program on unhandled exceptions in slots and virtual methods,
+    #while PyQt4 only printed them: keep the PyQt4 behavior
+    traceback.print_exception(excType, excValue, excTraceback)
+    sys.stderr.flush()
+sys.excepthook = _excepthook
+
 import bigglesworth
 
 if __name__ == '__main__':

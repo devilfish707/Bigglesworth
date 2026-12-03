@@ -730,7 +730,7 @@ class PreviewPanel(QtWidgets.QWidget):
         layout.addWidget(self.multiBtn)
 
         self.nextBtn = QtWidgets.QPushButton(QtGui.QIcon.fromTheme('go-next'), '', self)
-        self.nextBtn.clicked.connect(self.__next__)
+        self.nextBtn.clicked.connect(self.next)
         self.nextBtn.setToolTip('Go to next page')
         layout.addWidget(self.nextBtn, 0, 4, 2, 1)
 
