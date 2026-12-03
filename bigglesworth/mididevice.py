@@ -201,9 +201,14 @@ class RtMidiSequencer(QtCore.QObject):
                 }
 
     def connect_ports(self, source, dest, *args):
-        print('\n\nports:\n{}\n\nconnections:\n{}'.format(self.ports[INPUT], self.connections))
         source = source[0]
         dest = dest[0]
+        #ignore requests for connections that already exist (e.g. both the Blofeld detection
+        #and the saved auto connections), otherwise every event would be received twice
+        target_name = self.client_dict.get(dest if source == 1 else source)
+        if target_name is not None and target_name in [name for p, name in self.connections.items() 
+            if (p in self.ports[OUTPUT]) == (source == 1)]:
+                return
         if source == 1:
             for port in self.ports[OUTPUT]:
                 if self.connections[port]: continue

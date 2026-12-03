@@ -842,8 +842,12 @@ class Bigglesworth(QtWidgets.QApplication):
             self.editorWindow.midiEventReceived(event)
 
     def sendMidiEvent(self, event, ignoreChanSend=False):
-#        if self.debug_sysex and event.type == SYSEX:
-#            print event.sysex
+        if getattr(self.argparse, 'sysex', False) and event.type == SYSEX:
+            if self.midiDevice.backend != MidiDevice.Alsa:
+                ports = [self.seq.connections.get(p) for p in self.seq.ports[1] if p.is_port_open()]
+            else:
+                ports = '(ALSA)'
+            print('SysEx out to {}: {}'.format(ports, ' '.join('{:02X}'.format(b) for b in event.sysex)))
         if self.midiDevice.backend == MidiDevice.Alsa:
             alsa_event = event.get_event()
             alsa_event.source = self.output.client.id, self.output.id
