@@ -18,15 +18,53 @@ more stable version, have a look at the Releases_ page.
 Windows binaries will be published on the official `Facebook page`_.
 OSX binaries are not available yet.
 
-Linux installation
-------------------
+Requirements
+------------
 
-- Python 2.7
-- PyQt4
-- unidecode python module (`Project page <https://pypi.org/project/Unidecode/>`__)
-- python-rtmidi (`Project page <http://trac.chrisarndt.de/code/wiki/python-rtmidi>`__)
+This version runs on Python 3 (3.8 or newer) with PyQt5; it was ported from the
+original Python 2.7/PyQt4 code base, which can't be installed on current systems.
 
-Download the code or clone this tree, then just run ``Bigglesworth.py``.
+- Python 3.8+
+- PyQt5 (5.15)
+- numpy
+- python-rtmidi
+- Unidecode
+- soundfile
+- pyalsa (Linux only, optional: RtMidi is used if not available)
+- samplerate, PyAudio (optional)
+
+All of them (except pyalsa) can be installed with::
+
+    python3 -m pip install -r requirements.txt
+
+then run ``Bigglesworth.py``.
+
+
+macOS (Big Sur, Monterey, Ventura and newer, Intel and Apple Silicon)
+---------------------------------------------------------------------
+
+Python 3 is needed: the one provided with the Xcode Command Line Tools (run
+``xcode-select --install`` in the Terminal), the installer from
+`python.org <https://www.python.org/downloads/macos/>`_ or Homebrew's ``python`` will do.
+
+To run from source, open the Terminal in the Bigglesworth folder and run::
+
+    ./macos/run.sh
+
+The first time it creates a virtual environment (``.venv``) and installs the
+dependencies, then it starts the program.
+
+To build a standalone application (``dist/Bigglesworth.app``, and a ``.dmg``)::
+
+    ./macos/build_app.sh
+
+The application is built for the architecture of the Mac used to build it.
+It is not notarized, so the first time it has to be opened with right click
+(or ctrl+click) > Open.
+
+The Blofeld is accessed through CoreMIDI: connect it via USB (or through any MIDI
+interface) and select its ports in the MIDI connections dialog, if they're not
+connected automatically.
 
 
 .. _Releases: https://github.com/MaurizioB/Bigglesworth/releases

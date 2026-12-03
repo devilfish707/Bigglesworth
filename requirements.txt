@@ -1,2 +1,13 @@
-pyalsa==1.0.26
-PyQt4==4.11.4
+# Bigglesworth (Python 3 / PyQt5 port)
+# Install with: python3 -m pip install -r requirements.txt
+PyQt5>=5.15.10
+numpy
+python-rtmidi>=1.4
+Unidecode
+soundfile
+
+# Linux only (ALSA MIDI backend, otherwise RtMidi is used):
+#   pyalsa
+# Optional:
+#   samplerate   better quality resampling for audio previews in the wavetable editor
+#   PyAudio      alternative audio output backend (on macOS: "brew install portaudio" first)

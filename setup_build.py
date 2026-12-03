@@ -87,10 +87,10 @@ files.extend(glob('resources/*.png'))
 #files.extend(glob('bigglesworth/editorWidgets/*py'))
 #files.extend(glob('bigglesworth/editorWidgets/*json'))
 
-files = zip(files, files)
+files = list(zip(files, files))
 files.append(('bigglesworth/editorWidgets/pianokbmap.json', 'pianokbmap.json'))
 
-includes = ['atexit', 'PyQt4.QtSql', 'PyQt4.QtHelp', 'PyQt4.QtMultimedia', 
+includes = ['atexit', 'PyQt5.QtSql', 'PyQt5.QtHelp', 'PyQt5.QtMultimedia', 
 #    required by soundfile
     'enum', 
     'cffi', 
