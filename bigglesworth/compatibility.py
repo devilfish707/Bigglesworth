@@ -172,6 +172,19 @@ _floatTolerant(QtCore.QThread, 'msleep', static=True)
 _floatTolerant(QtCore.QThread, 'usleep', static=True)
 
 
+#All binary data (wavetable presets and files, database blobs, themes, drag and drop) was written
+#by Qt4, whose QVariant serialization differs from Qt5's (e.g. the user type id for Python objects,
+#PyQt_PyObject, was 127 and is 1024 in Qt5). Using the Qt 4.8 format for all streams keeps old
+#and new data readable by both.
+_QDataStream = QtCore.QDataStream
+
+class QDataStream(_QDataStream):
+    def __init__(self, *args):
+        _QDataStream.__init__(self, *args)
+        self.setVersion(_QDataStream.Qt_4_8)
+
+QtCore.QDataStream = QDataStream
+
 #Data saved by the Python 2 version (wavetable presets, .bwt files, old libraries) contains
 #Python 2 pickles (stored by PyQt as PyQt_PyObject); numpy scalars and byte strings in them
 #can only be read with the 'latin1' encoding. PyQt5 uses pickle.loads for that.
