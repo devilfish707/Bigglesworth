@@ -254,8 +254,10 @@ class RtMidiSequencer(QtCore.QObject):
             target_name = self.client_dict[dest]
         else:
             target_name = self.client_dict[source]
+        #input and output ports of a device can have the same name (e.g. "Blofeld" on macOS)
+        direction = OUTPUT if source == 1 else INPUT
         for port, dest in list(self.connections.items()):
-            if target_name == dest:
+            if target_name == dest and port in self.ports[direction]:
                 print('rtmidi closing port "{}" target "{}"'.format(port, target_name))
                 print('port is open?', port.is_port_open())
                 try:
@@ -284,8 +286,9 @@ class RtMidiSequencer(QtCore.QObject):
             target_name = self.client_dict[dest]
         else:
             target_name = self.client_dict[source]
+        direction = OUTPUT if source == 1 else INPUT
         for port, dest in list(self.connections.items()):
-            if target_name == dest:
+            if target_name == dest and port in self.ports[direction]:
 #                port.close_port()
 #                self.connections[port] = None
                 break

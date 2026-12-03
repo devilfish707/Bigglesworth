@@ -120,6 +120,13 @@ class ImportOldPage(QtWidgets.QWizardPage):
         self.popupWaiter.hide()
 
 
+def isBlofeldPort(port):
+    if port.client.name == 'Blofeld' and port.name.startswith('Blofeld MIDI'):
+        return True
+    #macOS (CoreMIDI through RtMidi): the ports are just named "Blofeld"
+    return sys.platform == 'darwin' and 'blofeld' in port.client.name.lower()
+
+
 class AutoconnectPage(QtWidgets.QWizardPage):
     midiEvent = QtCore.pyqtSignal(object)
     midiConnect = QtCore.pyqtSignal(object, object, object)
@@ -185,7 +192,16 @@ class AutoconnectPage(QtWidgets.QWizardPage):
         self.log('<br/>Device info:<br/><br/>Manufacturer: {}<br/>Model: {}<br/>Firmware version: {}'.format(
             manufacturer, model, dev_version), True, True)
         src = self.graph.port_id_dict[event.source[0]][event.source[1]]
-        self.found.emit(True, src, self.bloTesting if self.bloTesting else self.tested[-1])
+        dest = self.bloTesting if self.bloTesting else self.tested[-1]
+        #the response could come from a device that was already connected while testing another
+        #port: use the input port of the same device, if it exists
+        if dest.client.name != src.client.name:
+            for portDict in list(self.graph.port_id_dict.values()):
+                for port in list(portDict.values()):
+                    if port.is_input and port.client.name == src.client.name:
+                        dest = port
+                        break
+        self.found.emit(True, src, dest)
 
     def setBlofeldImage(self, t):
         pm = QtGui.QPixmap(':/images/blofeld_{}_perspective_alpha.png'.format(t)).scaledToWidth(
@@ -201,9 +217,9 @@ class AutoconnectPage(QtWidgets.QWizardPage):
         if already and all((inConn, outConn)):
             bloFound = False
             for conn in inConn:
-                if conn.src.client.name == 'Blofeld' and conn.src.name.startswith('Blofeld MIDI'):
+                if isBlofeldPort(conn.src):
                     for conn in outConn:
-                        if conn.dest.client.name == 'Blofeld' and conn.dest.name.startswith('Blofeld MIDI'):
+                        if isBlofeldPort(conn.dest):
                             bloFound = conn.dest
                             break
                     break
@@ -214,12 +230,14 @@ class AutoconnectPage(QtWidgets.QWizardPage):
                 return
         inFound = outFound = False
         for client, portDict in list(self.graph.port_id_dict.items()):
-            if self.graph.client_id_dict[client].name == 'Blofeld':
+            if True:
                 for port in list(portDict.values()):
-                    if port.is_input and port.name.startswith('Blofeld MIDI'):
+                    if not isBlofeldPort(port):
+                        continue
+                    if port.is_input:
                         outFound = True
                         self.midiConnect.emit(port, True, True)
-                    if port.is_output and port.name.startswith('Blofeld MIDI'):
+                    if port.is_output:
                         inFound = port
                         self.midiConnect.emit(port, False, True)
                     if inFound and outFound:

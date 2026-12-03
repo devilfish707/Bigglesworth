@@ -41,6 +41,7 @@ _alias(QtWidgets.QHeaderView, 'isClickable', 'sectionsClickable')
 _alias(QtWidgets.QHeaderView, 'setMovable', 'setSectionsMovable')
 _alias(QtWidgets.QHeaderView, 'isMovable', 'sectionsMovable')
 _alias(QtWidgets.QGraphicsItem, 'setAcceptsHoverEvents', 'setAcceptHoverEvents')
+_alias(QtWidgets.QStyleOption, 'init', 'initFrom')
 _alias(QtWidgets.QGraphicsItem, 'acceptsHoverEvents', 'acceptHoverEvents')
 
 if not hasattr(QtWidgets.QLayout, 'setMargin'):
